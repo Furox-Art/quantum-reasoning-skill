@@ -160,6 +160,23 @@ def validate_case(case: dict[str, Any]) -> None:
         raise ValueError(f"case {case['id']!r}: accepted_answers must be a non-empty list")
 
 
+def require_finite(value: Any, label: str) -> None:
+    """Reject NaN, infinities and ints too large to convert to a float.
+
+    ``math.isfinite`` raises :class:`OverflowError` for an ``int`` whose
+    magnitude exceeds the float range, so that failure is converted into the
+    same :class:`ValueError` a NaN or an infinity produces. Every one of them
+    is silent data corruption once it reaches a ratio or a mean, so every one
+    of them fails closed here instead.
+    """
+    try:
+        finite = math.isfinite(value)
+    except OverflowError as exc:  # int too large to convert to float
+        raise ValueError(f"{label} must be finite") from exc
+    if not finite:
+        raise ValueError(f"{label} must be finite")
+
+
 def validate_result(result: dict[str, Any]) -> None:
     if not isinstance(result, dict):
         raise ValueError("result must be a JSON object")
@@ -173,6 +190,7 @@ def validate_result(result: dict[str, Any]) -> None:
         value = result[field]
         if not isinstance(value, (int, float)) or isinstance(value, bool) or value < 0:
             raise ValueError(f"result {result['case_id']!r}: {field} must be non-negative")
+        require_finite(value, f"result {result['case_id']!r}: {field}")
     for field in OPTIONAL_TELEMETRY_FIELDS:
         if field in result:
             value = result[field]
@@ -180,6 +198,7 @@ def validate_result(result: dict[str, Any]) -> None:
                 raise ValueError(
                     f"result {result['case_id']!r}: {field} must be non-negative"
                 )
+            require_finite(value, f"result {result['case_id']!r}: {field}")
     if "branches_distinct" in result and "branches_total" in result:
         if result["branches_distinct"] > result["branches_total"]:
             raise ValueError(
@@ -202,13 +221,22 @@ def safe_mean(values: Iterable[float]) -> float | None:
     materialized = list(values)
     if not materialized:
         return None
-    return statistics.fmean(materialized)
+    for value in materialized:
+        require_finite(value, "mean input")
+    try:
+        return statistics.fmean(materialized)
+    except OverflowError as exc:  # intermediate overflow in fsum
+        raise ValueError("mean input must be finite") from exc
 
 
 def safe_ratio(numerator: float, denominator: float) -> float | None:
     if denominator == 0:
         return None
-    return numerator / denominator
+    require_finite(numerator, "ratio numerator")
+    require_finite(denominator, "ratio denominator")
+    ratio = numerator / denominator
+    require_finite(ratio, "ratio")
+    return ratio
 
 
 def summarize(cases: list[dict[str, Any]], results: list[dict[str, Any]]) -> dict[str, Any]:
@@ -256,6 +284,15 @@ def summarize(cases: list[dict[str, Any]], results: list[dict[str, Any]]) -> dic
     contradictions_resolved = sum(
         row["contradictions_resolved"] for row in contradiction_rows
     )
+
+    # The counters are summed before any division, and a float sum that
+    # overflows becomes ``inf`` without raising. Validating the totals here --
+    # rather than after the ratio is taken -- is what keeps an overflowing
+    # denominator from turning a real ratio into a fabricated ``0.0``.
+    require_finite(total_branches, "total_branches")
+    require_finite(distinct_branches, "distinct_branches")
+    require_finite(contradictions_found, "contradictions_found")
+    require_finite(contradictions_resolved, "contradictions_resolved")
 
     return {
         "cases_defined": len(cases),

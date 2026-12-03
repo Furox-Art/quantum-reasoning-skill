@@ -249,5 +249,91 @@ class BranchControllerTests(unittest.TestCase):
             bc.branch_score(self.metrics(evidence=1.2))
 
 
+class RejectionPrecedenceTests(unittest.TestCase):
+    """Rejection must be decided before revival.
+
+    ``update_branch_state`` used to consult ``should_revive`` first, so a
+    dormant branch whose *new* metrics contradicted themselves at or above
+    ``reject_contradiction`` was revived to active instead of being rejected.
+    ``classify_branch`` rejects at ``>=``, so the equality case bypassed
+    rejection too.
+    """
+
+    #: Classifies as dormant (score 0.27 < dormant_score 0.35).
+    PREVIOUS = {
+        "evidence": 0.1,
+        "verification": 0.1,
+        "independence": 0.5,
+        "information_gain": 0.1,
+        "contradiction": 0.1,
+        "unresolved_assumptions": 0.5,
+        "normalized_cost": 0.5,
+    }
+
+    def _dormant(self, **overrides):
+        current = dict(self.PREVIOUS)
+        current.update(overrides)
+        return bc.Branch(
+            "dormant",
+            bc.BranchMetrics(**current),
+            state=bc.BranchState.DORMANT,
+            previous_metrics=bc.BranchMetrics(**self.PREVIOUS),
+        )
+
+    def test_the_previous_snapshot_really_is_dormant(self):
+        seed = bc.Branch("seed", bc.BranchMetrics(**self.PREVIOUS))
+        self.assertEqual(bc.classify_branch(seed).state, bc.BranchState.DORMANT)
+
+    def test_contradiction_above_the_threshold_rejects_instead_of_reviving(self):
+        branch = self._dormant(evidence=0.3, contradiction=0.9)
+        # The revival condition genuinely fires for these metrics; rejection
+        # has to win anyway.
+        self.assertTrue(bc.should_revive(branch))
+        self.assertEqual(bc.classify_branch(branch).state, bc.BranchState.REJECTED)
+        self.assertEqual(bc.update_branch_state(branch).state, bc.BranchState.REJECTED)
+
+    def test_contradiction_exactly_at_the_threshold_rejects_instead_of_reviving(self):
+        branch = self._dormant(
+            evidence=0.3, contradiction=bc.DEFAULT_THRESHOLDS.reject_contradiction
+        )
+        self.assertEqual(bc.classify_branch(branch).state, bc.BranchState.REJECTED)
+        self.assertEqual(bc.update_branch_state(branch).state, bc.BranchState.REJECTED)
+
+    def test_an_already_rejected_branch_stays_rejected(self):
+        branch = bc.Branch(
+            "terminal",
+            bc.BranchMetrics(**{**self.PREVIOUS, "evidence": 0.3}),
+            state=bc.BranchState.REJECTED,
+            previous_metrics=bc.BranchMetrics(**self.PREVIOUS),
+        )
+        self.assertEqual(bc.update_branch_state(branch).state, bc.BranchState.REJECTED)
+
+    def test_legitimate_revival_of_a_low_score_branch_still_works(self):
+        branch = self._dormant(evidence=0.3)
+        self.assertLess(
+            bc.branch_score(branch.metrics), bc.DEFAULT_THRESHOLDS.dormant_score
+        )
+        self.assertTrue(bc.should_revive(branch))
+        self.assertEqual(bc.update_branch_state(branch).state, bc.BranchState.ACTIVE)
+
+    def test_contradiction_drop_below_the_threshold_still_revives(self):
+        branch = bc.Branch(
+            "drop",
+            bc.BranchMetrics(**{**self.PREVIOUS, "contradiction": 0.50}),
+            state=bc.BranchState.DORMANT,
+            previous_metrics=bc.BranchMetrics(**{**self.PREVIOUS, "contradiction": 0.95}),
+        )
+        self.assertLess(
+            branch.metrics.contradiction, bc.DEFAULT_THRESHOLDS.reject_contradiction
+        )
+        self.assertTrue(bc.should_revive(branch))
+        self.assertEqual(bc.update_branch_state(branch).state, bc.BranchState.ACTIVE)
+
+    def test_branch_without_material_change_falls_through_to_the_classifier(self):
+        branch = self._dormant()
+        self.assertFalse(bc.should_revive(branch))
+        self.assertEqual(bc.update_branch_state(branch).state, bc.BranchState.DORMANT)
+
+
 if __name__ == "__main__":
     unittest.main()

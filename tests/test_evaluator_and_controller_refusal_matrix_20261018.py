@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import math
 import tempfile
 import unittest
 from pathlib import Path
@@ -207,6 +208,150 @@ class BranchStateBoundaryTests(unittest.TestCase):
     def test_rejected_branch_does_not_contribute_to_uncertainty(self):
         rejected = bc.Branch("excluded", metrics(), state=bc.BranchState.REJECTED)
         self.assertEqual(bc.uncertainty_from_branches([rejected]), 0.0)
+
+
+class NonFiniteTelemetryRegressionTests(unittest.TestCase):
+    """Non-finite telemetry must fail closed *before* a ratio is taken.
+
+    ``json.loads`` admits ``NaN``, ``Infinity`` and ``1e309`` (as ``inf``), and
+    a float sum that overflows becomes ``inf`` without raising. Dividing by that
+    ``inf`` used to fabricate a ``0.0`` ratio, and the CLI's ``ensure_finite``
+    pass only ran after the value had already been destroyed.
+    """
+
+    def test_the_parser_really_does_admit_non_finite_numbers(self):
+        self.assertTrue(math.isinf(json.loads("1e309")))
+        self.assertTrue(math.isinf(json.loads("Infinity")))
+        self.assertTrue(math.isnan(json.loads("NaN")))
+
+    def test_require_finite_refuses_ints_too_large_for_a_float(self):
+        evaluate.require_finite(3.0, "metric")
+        with self.assertRaisesRegex(ValueError, "metric must be finite"):
+            evaluate.require_finite(10**400, "metric")
+
+    def test_required_telemetry_refuses_nan_and_infinities(self):
+        for field in ("tokens", "tool_calls", "latency_ms"):
+            for value in (float("nan"), float("inf"), float("-inf")):
+                item = valid_result()
+                item[field] = value
+                with self.subTest(field=field, value=value), self.assertRaises(ValueError):
+                    evaluate.validate_result(item)
+
+    def test_required_telemetry_refuses_raw_json_overflow(self):
+        for field in ("tokens", "tool_calls", "latency_ms"):
+            item = valid_result()
+            item[field] = json.loads("1e309")
+            with self.subTest(field=field), self.assertRaisesRegex(
+                ValueError, "must be finite"
+            ):
+                evaluate.validate_result(item)
+
+    def test_optional_telemetry_refuses_nan_and_infinities(self):
+        for field in sorted(evaluate.OPTIONAL_TELEMETRY_FIELDS):
+            for value in (float("nan"), float("inf"), float("-inf")):
+                item = valid_result()
+                item[field] = value
+                with self.subTest(field=field, value=value), self.assertRaises(ValueError):
+                    evaluate.validate_result(item)
+
+    def test_optional_telemetry_refuses_raw_json_overflow(self):
+        for field in sorted(evaluate.OPTIONAL_TELEMETRY_FIELDS):
+            item = valid_result()
+            item[field] = json.loads("1e309")
+            with self.subTest(field=field), self.assertRaisesRegex(
+                ValueError, "must be finite"
+            ):
+                evaluate.validate_result(item)
+
+    def test_summed_branch_counters_are_validated_before_dividing(self):
+        cases = [valid_case(), {**valid_case(), "id": "second"}]
+        rows = [
+            {
+                **valid_result(),
+                "case_id": "sample",
+                "branches_total": 1e308,
+                "branches_distinct": 1e307,
+            },
+            {
+                **valid_result(),
+                "case_id": "second",
+                "branches_total": 1e308,
+                "branches_distinct": 1e307,
+            },
+        ]
+        # The real ratio is ~0.1; the overflowing denominator used to yield 0.0.
+        with self.assertRaisesRegex(ValueError, "total_branches must be finite"):
+            evaluate.summarize(cases, rows)
+
+    def test_summed_int_counters_too_large_for_a_float_are_refused(self):
+        cases = [valid_case(), {**valid_case(), "id": "second"}]
+        rows = [
+            {
+                **valid_result(),
+                "case_id": "sample",
+                "branches_total": 10**308,
+                "branches_distinct": 1,
+            },
+            {
+                **valid_result(),
+                "case_id": "second",
+                "branches_total": 10**308,
+                "branches_distinct": 1,
+            },
+        ]
+        with self.assertRaisesRegex(ValueError, "total_branches must be finite"):
+            evaluate.summarize(cases, rows)
+
+    def test_summed_contradiction_counters_are_validated_before_dividing(self):
+        cases = [valid_case(), {**valid_case(), "id": "second"}]
+        rows = [
+            {
+                **valid_result(),
+                "case_id": "sample",
+                "contradictions_found": 1e308,
+                "contradictions_resolved": 1e307,
+            },
+            {
+                **valid_result(),
+                "case_id": "second",
+                "contradictions_found": 1e308,
+                "contradictions_resolved": 1e307,
+            },
+        ]
+        with self.assertRaisesRegex(ValueError, "contradictions_found must be finite"):
+            evaluate.summarize(cases, rows)
+
+    def test_safe_mean_refuses_non_finite_and_overflowing_inputs(self):
+        self.assertIsNone(evaluate.safe_mean([]))
+        for bad in (float("nan"), float("inf"), float("-inf")):
+            with self.subTest(value=bad), self.assertRaisesRegex(
+                ValueError, "must be finite"
+            ):
+                evaluate.safe_mean([1.0, bad])
+        with self.assertRaisesRegex(ValueError, "must be finite"):
+            evaluate.safe_mean([1e308, 1e308])
+
+    def test_safe_ratio_refuses_non_finite_operands_and_results(self):
+        self.assertIsNone(evaluate.safe_ratio(1, 0))
+        with self.assertRaisesRegex(ValueError, "ratio numerator must be finite"):
+            evaluate.safe_ratio(float("nan"), 1)
+        with self.assertRaisesRegex(ValueError, "ratio denominator must be finite"):
+            evaluate.safe_ratio(1, float("inf"))
+        with self.assertRaisesRegex(ValueError, "ratio numerator must be finite"):
+            evaluate.safe_ratio(10**400, 1)
+        with self.assertRaisesRegex(ValueError, "ratio must be finite"):
+            evaluate.safe_ratio(1e308, 1e-308)
+
+    def test_ordinary_finite_ratios_and_none_cases_are_unchanged(self):
+        self.assertEqual(evaluate.safe_ratio(4, 6), 4 / 6)
+        self.assertEqual(evaluate.safe_ratio(1, 3), 1 / 3)
+        self.assertEqual(evaluate.safe_ratio(2, 3), 2 / 3)
+        self.assertEqual(evaluate.safe_mean([1.0, 2.0, 3.0]), 2.0)
+        self.assertIsNone(evaluate.safe_ratio(0, 0))
+        out = evaluate.summarize([valid_case()], [valid_result()])
+        self.assertIsNone(out["branch_diversity_ratio"])
+        self.assertIsNone(out["contradiction_resolution_rate"])
+        self.assertEqual(out["accuracy"], 1.0)
 
 
 if __name__ == "__main__":
