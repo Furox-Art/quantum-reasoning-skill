@@ -169,9 +169,12 @@ def update_branch_state(
     branch: Branch,
     thresholds: Thresholds = DEFAULT_THRESHOLDS,
 ) -> Branch:
+    classified = classify_branch(branch, thresholds)
+    if classified.state is BranchState.REJECTED:
+        return classified
     if should_revive(branch, thresholds):
         return replace(branch, state=BranchState.ACTIVE)
-    return classify_branch(branch, thresholds)
+    return classified
 
 
 def normalized_entropy(probabilities: Sequence[float]) -> float:
