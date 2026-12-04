@@ -39,6 +39,15 @@ PRE_COMMIT_REV = re.compile(
     r"astral-sh/ruff-pre-commit\s*\n(?:\s*#[^\n]*\n)*\s*rev:\s*([0-9a-f]{40})\s*#\s*v(\d+\.\d+\.\d+)"
 )
 
+#: The commit ``astral-sh/ruff-pre-commit`` tags for each ruff version the lock
+#: may pin. ``rev:`` pins a *commit*; the ``# vX.Y.Z`` beside it is a comment
+#: anyone can leave untouched while the SHA is swapped, so a guard that compares
+#: only the comment cannot see the swap. Bumping ruff therefore means recording
+#: the new tag's commit here too.
+RUFF_PRE_COMMIT_REVISIONS = {
+    "0.17.6": "9026c9127e153371d7a78dfcb0c45ae2046a3d10",
+}
+
 #: Tools the workflows install by version, which must therefore be locked.
 #: ``hatchling`` is a build backend resolved by the build frontend, and
 #: ``pip-audit`` is never installed by a workflow, so neither is listed here.
@@ -73,6 +82,41 @@ def lock_pins() -> dict[str, str]:
         if match:
             pins[_normalise(match.group(1))] = match.group(2)
     return pins
+
+
+def pre_commit_ruff_revision_problems(text: str) -> list[str]:
+    """Every reason the pinned ruff-pre-commit revision disagrees with the lock.
+
+    Both halves of the ``rev:`` line are checked: the commit SHA and the version
+    comment beside it. Checking the comment alone let a revision whose SHA was
+    swapped for an arbitrary commit pass, because the comment was left untouched.
+    """
+    problems: list[str] = []
+    match = PRE_COMMIT_REV.search(text)
+    if match is None:
+        problems.append(".pre-commit-config.yaml has no pinned ruff rev")
+        return problems
+
+    sha, commented = match.group(1), match.group(2)
+    locked = lock_pins()["ruff"]
+    if commented != locked:
+        problems.append(
+            "the ruff-pre-commit hook version must match the locked ruff version: "
+            f"the rev comment says v{commented} but constraints.txt locks {locked}"
+        )
+
+    expected = RUFF_PRE_COMMIT_REVISIONS.get(locked)
+    if expected is None:
+        problems.append(
+            f"no ruff-pre-commit commit is recorded for the locked ruff=={locked}; "
+            "record the commit that tags it in RUFF_PRE_COMMIT_REVISIONS"
+        )
+    elif sha != expected:
+        problems.append(
+            f".pre-commit-config.yaml pins ruff-pre-commit at {sha}, but "
+            f"ruff=={locked} is tagged by {expected}"
+        )
+    return problems
 
 
 class ToolchainPinAgreementTests(unittest.TestCase):
@@ -131,13 +175,25 @@ class ToolchainPinAgreementTests(unittest.TestCase):
         )
 
     def test_pre_commit_ruff_revision_matches_the_locked_ruff(self):
+        problems = pre_commit_ruff_revision_problems(PRE_COMMIT.read_text(encoding="utf-8"))
+        self.assertEqual(problems, [], problems)
+
+    def test_a_swapped_sha_with_an_untouched_version_comment_is_rejected(self):
+        """Negative control: the guard must fail when the pinned commit moves.
+
+        The SHA and the comment are two independent fields of one line. A guard
+        that reads only the comment reports this revision as correctly pinned, so
+        this control fails whenever the SHA half of the check is dropped.
+        """
         text = PRE_COMMIT.read_text(encoding="utf-8")
-        match = PRE_COMMIT_REV.search(text)
-        self.assertIsNotNone(match, ".pre-commit-config.yaml has no pinned ruff rev")
-        self.assertEqual(
-            match.group(2),
-            lock_pins()["ruff"],
-            "the ruff-pre-commit hook version must match the locked ruff version",
+        recorded = RUFF_PRE_COMMIT_REVISIONS[lock_pins()["ruff"]]
+        swapped = text.replace(recorded, "0" * 40)
+        self.assertNotEqual(swapped, text, "the control must actually change the SHA")
+
+        problems = pre_commit_ruff_revision_problems(swapped)
+        self.assertTrue(problems, "a swapped ruff-pre-commit SHA must be reported")
+        self.assertTrue(
+            any("pins ruff-pre-commit at" in problem for problem in problems), problems
         )
 
 
