@@ -190,9 +190,7 @@ class BranchControllerTests(unittest.TestCase):
         self.assertLessEqual(
             leader_score - runner_score, bc.DEFAULT_THRESHOLDS.unresolved_near_leader_margin
         )
-        self.assertLess(
-            leader_score - runner_score, bc.DEFAULT_THRESHOLDS.collapse_margin
-        )
+        self.assertLess(leader_score - runner_score, bc.DEFAULT_THRESHOLDS.collapse_margin)
         can_collapse, reason, _ = bc.collapse_decision([leader, runner_up])
         self.assertFalse(can_collapse)
         self.assertEqual(reason, "high-information alternative remains unresolved")
@@ -310,9 +308,7 @@ class RejectionPrecedenceTests(unittest.TestCase):
 
     def test_legitimate_revival_of_a_low_score_branch_still_works(self):
         branch = self._dormant(evidence=0.3)
-        self.assertLess(
-            bc.branch_score(branch.metrics), bc.DEFAULT_THRESHOLDS.dormant_score
-        )
+        self.assertLess(bc.branch_score(branch.metrics), bc.DEFAULT_THRESHOLDS.dormant_score)
         self.assertTrue(bc.should_revive(branch))
         self.assertEqual(bc.update_branch_state(branch).state, bc.BranchState.ACTIVE)
 
@@ -323,9 +319,7 @@ class RejectionPrecedenceTests(unittest.TestCase):
             state=bc.BranchState.DORMANT,
             previous_metrics=bc.BranchMetrics(**{**self.PREVIOUS, "contradiction": 0.95}),
         )
-        self.assertLess(
-            branch.metrics.contradiction, bc.DEFAULT_THRESHOLDS.reject_contradiction
-        )
+        self.assertLess(branch.metrics.contradiction, bc.DEFAULT_THRESHOLDS.reject_contradiction)
         self.assertTrue(bc.should_revive(branch))
         self.assertEqual(bc.update_branch_state(branch).state, bc.BranchState.ACTIVE)
 

@@ -349,11 +349,9 @@ jobs:
         run: ruff check --output-format=github .
 
       - name: Ruff format check
-        # Blocking for `bin/` and `conftest.py`: this step has no
-        # `continue-on-error`, so drift fails the job. `quantum_reasoning_skill/`
-        # (including `benchmark/` and `reference/`) and `tests/` are excluded in
-        # pyproject.toml and are not format-checked at all.
-        run: ruff format --check bin conftest.py
+        # Blocking for the whole tree: this step has no `continue-on-error`, so
+        # formatting drift anywhere fails the job.
+        run: ruff format --check .
 
   # ---------------------------------------------------------------------------
   # Type checking

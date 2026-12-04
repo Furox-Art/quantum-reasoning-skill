@@ -195,8 +195,7 @@ def main() -> int:
         previous_metrics=dormant.metrics,
     )
     revived = update_branch_state(revived)
-    out(f"    revival     : {dormant.branch_id} -> {revived.state.value} "
-        f"(evidence +0.25 >= 0.15)")
+    out(f"    revival     : {dormant.branch_id} -> {revived.state.value} (evidence +0.25 >= 0.15)")
     if revived.state.value != "active":
         failures.append("expected feature-flag-carveout to revive")
     out(f"    surviving   : {len(survivors)} branches")
@@ -233,9 +232,12 @@ def main() -> int:
             [
                 sys.executable,
                 str(ROOT / "quantum_reasoning_skill" / "benchmark" / "evaluate.py"),
-                "--cases", str(cases_path),
-                "--baseline", str(baseline),
-                "--skill", str(skill),
+                "--cases",
+                str(cases_path),
+                "--baseline",
+                str(baseline),
+                "--skill",
+                str(skill),
             ],
             capture_output=True,
             text=True,
@@ -249,8 +251,10 @@ def main() -> int:
         comparison = payload["comparison"]
         out(f"    cases       : {payload['skill']['cases_evaluated']} seed cases")
         out(f"    accuracy    : {payload['skill']['accuracy']:.4f} (both conditions)")
-        out(f"    delta       : {comparison['accuracy_delta']:+.4f} accuracy, "
-            f"{comparison['tokens_percent_change']:+.1f}% tokens")
+        out(
+            f"    delta       : {comparison['accuracy_delta']:+.4f} accuracy, "
+            f"{comparison['tokens_percent_change']:+.1f}% tokens"
+        )
         out("    reading     : 0.00 delta is the expected result for identical")
         out("                 placeholder rows. It is a harness check, not evidence.")
 
@@ -261,13 +265,15 @@ def main() -> int:
     out("    script      : docs/quickstart.py")
     out(f"    skill ver   : {version}   (VERSION)")
     out(f"    commit      : {commit}")
-    out(f"    platform    : {platform.system()} {platform.release()} "
-        f"({platform.machine()})")
-    out(f"    python      : {platform.python_version()} "
-        f"({platform.python_implementation()})")
-    out("    controller  : quantum_reasoning_skill/reference/branch_controller.py DEFAULT_THRESHOLDS")
-    out("    benchmark   : quantum_reasoning_skill/benchmark/cases.jsonl + "
-        "quantum_reasoning_skill/benchmark/evaluate.py")
+    out(f"    platform    : {platform.system()} {platform.release()} ({platform.machine()})")
+    out(f"    python      : {platform.python_version()} ({platform.python_implementation()})")
+    out(
+        "    controller  : quantum_reasoning_skill/reference/branch_controller.py DEFAULT_THRESHOLDS"
+    )
+    out(
+        "    benchmark   : quantum_reasoning_skill/benchmark/cases.jsonl + "
+        "quantum_reasoning_skill/benchmark/evaluate.py"
+    )
     out()
     if failures:
         out(f"RESULT: FAIL ({len(failures)} problem(s))")

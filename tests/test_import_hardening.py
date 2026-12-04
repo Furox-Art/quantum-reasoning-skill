@@ -59,9 +59,7 @@ class PackageBoundaryTests(unittest.TestCase):
         self.assertEqual(origin, (BENCHMARK_DIR / "evaluate.py").resolve())
 
     def test_validate_submission_uses_the_package_module(self):
-        module = importlib.import_module(
-            "quantum_reasoning_skill.benchmark.validate_submission"
-        )
+        module = importlib.import_module("quantum_reasoning_skill.benchmark.validate_submission")
         self.assertEqual(
             Path(module.evaluate.__file__).resolve(),
             (BENCHMARK_DIR / "evaluate.py").resolve(),
@@ -81,7 +79,9 @@ class PackageBoundaryTests(unittest.TestCase):
 class HostileSysPathTests(unittest.TestCase):
     """A hostile entry on sys.path must not be able to shadow the package."""
 
-    def run_isolated(self, tmp: Path, cwd: Path, hostile: Path | None) -> subprocess.CompletedProcess:
+    def run_isolated(
+        self, tmp: Path, cwd: Path, hostile: Path | None
+    ) -> subprocess.CompletedProcess:
         hostile_dir = tmp / "hostile"
         hostile_dir.mkdir(exist_ok=True)
         (hostile_dir / "evaluate.py").write_text(HOSTILE, encoding="utf-8")

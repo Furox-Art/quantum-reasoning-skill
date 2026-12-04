@@ -24,9 +24,7 @@ if str(ROOT) not in sys.path:
 
 paths = importlib.import_module("quantum_reasoning_skill.benchmark.paths")
 evaluate = importlib.import_module("quantum_reasoning_skill.benchmark.evaluate")
-validator = importlib.import_module(
-    "quantum_reasoning_skill.benchmark.validate_submission"
-)
+validator = importlib.import_module("quantum_reasoning_skill.benchmark.validate_submission")
 
 PathBoundaryError = paths.PathBoundaryError
 
@@ -170,21 +168,44 @@ class ValidateBundleBoundaryTests(unittest.TestCase):
     def make_bundle(self, bundle: Path) -> Path:
         bundle.mkdir(parents=True)
         cases = [{"id": "c1", "domain": "math", "prompt": "1+1?", "accepted_answers": ["2"]}]
-        baseline = [{"case_id": "c1", "answer": "2", "tokens": 10, "tool_calls": 0, "latency_ms": 100}]
+        baseline = [
+            {"case_id": "c1", "answer": "2", "tokens": 10, "tool_calls": 0, "latency_ms": 100}
+        ]
         skill = [{"case_id": "c1", "answer": "2", "tokens": 12, "tool_calls": 0, "latency_ms": 110}]
         (bundle / "cases.jsonl").write_text(json.dumps(cases[0]) + "\n", encoding="utf-8")
         (bundle / "baseline.jsonl").write_text(json.dumps(baseline[0]) + "\n", encoding="utf-8")
         (bundle / "skill.jsonl").write_text(json.dumps(skill[0]) + "\n", encoding="utf-8")
         meta = {
-            "provider": "example", "model": "model", "run_date": "2026-09-07",
-            "skill_version": "0.3.0", "repetitions_per_case": 1, "failures_recorded": True,
-            "baseline": {"instruction_config": "baseline", "sampling": {}, "tool_availability": [], "context_limit": 1000, "output_limit": 100},
-            "skill": {"instruction_config": "SKILL.md", "sampling": {}, "tool_availability": [], "context_limit": 1000, "output_limit": 100},
+            "provider": "example",
+            "model": "model",
+            "run_date": "2026-09-07",
+            "skill_version": "0.3.0",
+            "repetitions_per_case": 1,
+            "failures_recorded": True,
+            "baseline": {
+                "instruction_config": "baseline",
+                "sampling": {},
+                "tool_availability": [],
+                "context_limit": 1000,
+                "output_limit": 100,
+            },
+            "skill": {
+                "instruction_config": "SKILL.md",
+                "sampling": {},
+                "tool_availability": [],
+                "context_limit": 1000,
+                "output_limit": 100,
+            },
         }
         (bundle / "metadata.json").write_text(json.dumps(meta), encoding="utf-8")
-        payload = {"skill": evaluate.summarize(cases, skill), "baseline": evaluate.summarize(cases, baseline)}
+        payload = {
+            "skill": evaluate.summarize(cases, skill),
+            "baseline": evaluate.summarize(cases, baseline),
+        }
         payload["comparison"] = evaluate.compare(payload["baseline"], payload["skill"])
-        (bundle / "comparison.json").write_text(json.dumps(payload, sort_keys=True), encoding="utf-8")
+        (bundle / "comparison.json").write_text(
+            json.dumps(payload, sort_keys=True), encoding="utf-8"
+        )
         (bundle / "README.md").write_text("Reproducible test bundle.\n", encoding="utf-8")
         return bundle
 
@@ -201,11 +222,14 @@ class ValidateBundleBoundaryTests(unittest.TestCase):
         """
         with tempfile.TemporaryDirectory() as tmp:
             bundle = self.make_bundle(Path(tmp) / "b")
-            with mock.patch.object(
-                validator,
-                "safe_bundle_member",
-                side_effect=PathBoundaryError("must stay inside"),
-            ), self.assertRaises(ValueError) as raised:
+            with (
+                mock.patch.object(
+                    validator,
+                    "safe_bundle_member",
+                    side_effect=PathBoundaryError("must stay inside"),
+                ),
+                self.assertRaises(ValueError) as raised,
+            ):
                 validator.validate_bundle(bundle)
 
         self.assertEqual(str(raised.exception), f"{bundle}: must stay inside")
@@ -250,12 +274,16 @@ class EvaluatorOutputBoundaryTests(unittest.TestCase):
         self.base.mkdir()
         self.cases = self.base / "cases.jsonl"
         self.cases.write_text(
-            json.dumps({"id": "c1", "domain": "math", "prompt": "1+1?", "accepted_answers": ["2"]}) + "\n",
+            json.dumps({"id": "c1", "domain": "math", "prompt": "1+1?", "accepted_answers": ["2"]})
+            + "\n",
             encoding="utf-8",
         )
         self.skill = self.base / "skill.jsonl"
         self.skill.write_text(
-            json.dumps({"case_id": "c1", "answer": "2", "tokens": 10, "tool_calls": 0, "latency_ms": 100}) + "\n",
+            json.dumps(
+                {"case_id": "c1", "answer": "2", "tokens": 10, "tool_calls": 0, "latency_ms": 100}
+            )
+            + "\n",
             encoding="utf-8",
         )
 
@@ -264,10 +292,18 @@ class EvaluatorOutputBoundaryTests(unittest.TestCase):
 
     def test_output_inside_the_cases_dir_is_written(self):
         target = self.base / "summary.json"
-        code = evaluate.main([
-            "--cases", str(self.cases), "--skill", str(self.skill),
-            "--cases-dir", str(self.base), "--output", str(target),
-        ])
+        code = evaluate.main(
+            [
+                "--cases",
+                str(self.cases),
+                "--skill",
+                str(self.skill),
+                "--cases-dir",
+                str(self.base),
+                "--output",
+                str(target),
+            ]
+        )
         self.assertEqual(code, 0)
         self.assertTrue(target.is_file())
 
@@ -275,18 +311,34 @@ class EvaluatorOutputBoundaryTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as other:
             target = Path(other) / "escaped.json"
             with self.assertRaises(ValueError):
-                evaluate.main([
-                    "--cases", str(self.cases), "--skill", str(self.skill),
-                    "--cases-dir", str(self.base), "--output", str(target),
-                ])
+                evaluate.main(
+                    [
+                        "--cases",
+                        str(self.cases),
+                        "--skill",
+                        str(self.skill),
+                        "--cases-dir",
+                        str(self.base),
+                        "--output",
+                        str(target),
+                    ]
+                )
             self.assertFalse(target.exists())
 
     def test_output_traversal_is_rejected(self):
         with self.assertRaises(ValueError):
-            evaluate.main([
-                "--cases", str(self.cases), "--skill", str(self.skill),
-                "--cases-dir", str(self.base), "--output", "../escaped.json",
-            ])
+            evaluate.main(
+                [
+                    "--cases",
+                    str(self.cases),
+                    "--skill",
+                    str(self.skill),
+                    "--cases-dir",
+                    str(self.base),
+                    "--output",
+                    "../escaped.json",
+                ]
+            )
 
 
 if __name__ == "__main__":

@@ -171,12 +171,8 @@ class SyntheticDiagnosticTests(unittest.TestCase):
 
     def test_negative_control_known_miscalibration_raises_ece(self):
         calibrated = reliability.run_synthetic_diagnostic(samples=20_000)
-        overconfident = reliability.run_synthetic_diagnostic(
-            samples=20_000, miscalibration=0.25
-        )
-        underconfident = reliability.run_synthetic_diagnostic(
-            samples=20_000, miscalibration=-0.25
-        )
+        overconfident = reliability.run_synthetic_diagnostic(samples=20_000, miscalibration=0.25)
+        underconfident = reliability.run_synthetic_diagnostic(samples=20_000, miscalibration=-0.25)
         # Bounds measured for seed 2026: calibrated ECE ~0.008, shifted ~0.22.
         self.assertLess(calibrated["expected_calibration_error"], 0.05)
         self.assertGreater(overconfident["expected_calibration_error"], 0.1)
@@ -241,9 +237,7 @@ class CliTests(unittest.TestCase):
             previous = Path.cwd()
             os.chdir(inner)
             try:
-                code, _, err = self.run_main(
-                    ["--samples", "100", "--output", "../outside.json"]
-                )
+                code, _, err = self.run_main(["--samples", "100", "--output", "../outside.json"])
                 self.assertEqual(code, 2)
                 self.assertIn("--output", err)
                 self.assertFalse((Path(tmp) / "outside.json").exists())
@@ -253,12 +247,12 @@ class CliTests(unittest.TestCase):
     def test_main_guard_block_executes(self):
         """The ``if __name__ == "__main__"`` block runs, in-process, via runpy."""
         argv = ["reliability", "--samples", "100"]
-        with mock.patch.object(sys, "argv", argv), contextlib.redirect_stdout(
-            io.StringIO()
-        ), self.assertRaises(SystemExit) as caught:
-            runpy.run_module(
-                "quantum_reasoning_skill.benchmark.reliability", run_name="__main__"
-            )
+        with (
+            mock.patch.object(sys, "argv", argv),
+            contextlib.redirect_stdout(io.StringIO()),
+            self.assertRaises(SystemExit) as caught,
+        ):
+            runpy.run_module("quantum_reasoning_skill.benchmark.reliability", run_name="__main__")
         self.assertEqual(caught.exception.code, 0)
 
 

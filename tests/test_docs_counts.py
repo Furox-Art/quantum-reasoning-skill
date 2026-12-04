@@ -30,12 +30,7 @@ CONTRIBUTING = ROOT / "CONTRIBUTING.md"
 QUICKSTART = ROOT / "docs" / "quickstart.md"
 METHODOLOGY = ROOT / "quantum_reasoning_skill" / "benchmark" / "falsification" / "METHODOLOGY.md"
 RESULTS_JSON = (
-    ROOT
-    / "quantum_reasoning_skill"
-    / "benchmark"
-    / "falsification"
-    / "results"
-    / "results.json"
+    ROOT / "quantum_reasoning_skill" / "benchmark" / "falsification" / "results" / "results.json"
 )
 VERSION_FILE = ROOT / "VERSION"
 CONSTRAINTS = ROOT / "constraints.txt"
@@ -59,9 +54,7 @@ QUICKSTART_VERSION_CLAIM = re.compile(
 )
 
 #: The latency quote in METHODOLOGY.md: "(0.013 ms and 0.052 ms per decision ...)".
-METHODOLOGY_LATENCY_CLAIM = re.compile(
-    r"\((\d+\.\d+) ms and (\d+\.\d+) ms per decision"
-)
+METHODOLOGY_LATENCY_CLAIM = re.compile(r"\((\d+\.\d+) ms and (\d+\.\d+) ms per decision")
 
 SENTENCE = re.compile(
     r"About \*\*(\d+)% of the Python here is tests\*\* — ([\d,]+) of ([\d,]+) lines "
@@ -151,9 +144,7 @@ class QuickstartVersionClaimTests(unittest.TestCase):
 
     def setUp(self):
         self.version = VERSION_FILE.read_text(encoding="utf-8").strip().lstrip("v")
-        self.claims = QUICKSTART_VERSION_CLAIM.findall(
-            QUICKSTART.read_text(encoding="utf-8")
-        )
+        self.claims = QUICKSTART_VERSION_CLAIM.findall(QUICKSTART.read_text(encoding="utf-8"))
 
     def test_the_quickstart_states_the_current_version(self):
         self.assertEqual(
@@ -242,9 +233,7 @@ class MethodologyLatencyClaimTests(unittest.TestCase):
             f"{summary[policy]['mean_latency_ms_per_decision']:.3f}"
             for policy in ("single", "multi")
         )
-        claimed = METHODOLOGY_LATENCY_CLAIM.search(
-            METHODOLOGY.read_text(encoding="utf-8")
-        )
+        claimed = METHODOLOGY_LATENCY_CLAIM.search(METHODOLOGY.read_text(encoding="utf-8"))
         self.assertIsNotNone(claimed, "METHODOLOGY.md no longer quotes a latency")
         self.assertEqual(
             (claimed.group(1), claimed.group(2)),

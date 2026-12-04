@@ -125,19 +125,11 @@ ignore = [
   "TRY003",  # long messages in `raise` improve CI diagnostics
 ]
 
-# The repository is not yet `ruff format` clean: `tests/` and
-# `quantum_reasoning_skill/` are excluded here and are not format-checked at
-# all. What the lint job *does* check — `ruff format --check bin conftest.py` —
-# is a real blocking gate, not an advisory one: `continue-on-error` is forbidden
-# in these workflows (tests/test_workflow_validation.py asserts it never
-# appears), so a formatting regression in `bin/` or `conftest.py` fails CI.
-# Widen the gate by formatting the excluded areas and deleting them from the
-# list below.
-[tool.ruff.format]
-exclude = [
-  "tests",
-  "quantum_reasoning_skill",
-]
+# The repository is `ruff format` clean everywhere: the lint job runs
+# `ruff format --check .` over the whole tree and it is a real blocking gate,
+# not an advisory one (`continue-on-error` is forbidden in these workflows and
+# tests/test_workflow_validation.py asserts it never appears), so a formatting
+# regression anywhere fails CI. No area is excluded from formatting.
 
 [tool.ruff.lint.per-file-ignores]
 # NOTE: `quantum_reasoning_skill/benchmark/`, `quantum_reasoning_skill/reference/`,
@@ -146,11 +138,10 @@ exclude = [
 # files currently violate, so that the lint gate is green today while still
 # catching *new* violations of every other rule. Remove each entry as the owning
 # area is cleaned up.
-"quantum_reasoning_skill/benchmark/evaluate.py" = ["I001", "SIM102", "TRY004", "UP035", "UP038"]
-"quantum_reasoning_skill/benchmark/validate_submission.py" = ["E401", "F401", "I001", "TRY004"]
+"quantum_reasoning_skill/benchmark/evaluate.py" = ["SIM102", "TRY004", "UP035"]
+"quantum_reasoning_skill/benchmark/validate_submission.py" = ["TRY004"]
 "quantum_reasoning_skill/reference/branch_controller.py" = ["UP035"]
-"quantum_reasoning_skill/__init__.py" = ["W293"]
-"tests/*" = ["E401", "I001", "TRY002", "W292"]
+"tests/*" = ["I001"]
 
 [tool.mypy]
 python_version = "3.11"

@@ -16,9 +16,7 @@ if str(ROOT) not in sys.path:
 # tooling uses, and so nothing is registered in sys.modules under a bare name
 # that could shadow (or be shadowed by) the repository's own modules.
 evaluate = importlib.import_module("quantum_reasoning_skill.benchmark.evaluate")
-validator = importlib.import_module(
-    "quantum_reasoning_skill.benchmark.validate_submission"
-)
+validator = importlib.import_module("quantum_reasoning_skill.benchmark.validate_submission")
 
 
 class SubmissionValidationTests(unittest.TestCase):
@@ -26,7 +24,9 @@ class SubmissionValidationTests(unittest.TestCase):
         bundle = root / name
         bundle.mkdir()
         cases = [{"id": "c1", "domain": "math", "prompt": "1+1?", "accepted_answers": ["2"]}]
-        baseline = [{"case_id": "c1", "answer": "2", "tokens": 10, "tool_calls": 0, "latency_ms": 100}]
+        baseline = [
+            {"case_id": "c1", "answer": "2", "tokens": 10, "tool_calls": 0, "latency_ms": 100}
+        ]
         skill = [{"case_id": "c1", "answer": "2", "tokens": 12, "tool_calls": 0, "latency_ms": 110}]
         (bundle / "cases.jsonl").write_text(json.dumps(cases[0]) + "\n", encoding="utf-8")
         (bundle / "baseline.jsonl").write_text(json.dumps(baseline[0]) + "\n", encoding="utf-8")
@@ -38,13 +38,30 @@ class SubmissionValidationTests(unittest.TestCase):
             "skill_version": "0.3.0",
             "repetitions_per_case": 1,
             "failures_recorded": True,
-            "baseline": {"instruction_config": "baseline", "sampling": {}, "tool_availability": [], "context_limit": 1000, "output_limit": 100},
-            "skill": {"instruction_config": "SKILL.md", "sampling": {}, "tool_availability": [], "context_limit": 1000, "output_limit": 100},
+            "baseline": {
+                "instruction_config": "baseline",
+                "sampling": {},
+                "tool_availability": [],
+                "context_limit": 1000,
+                "output_limit": 100,
+            },
+            "skill": {
+                "instruction_config": "SKILL.md",
+                "sampling": {},
+                "tool_availability": [],
+                "context_limit": 1000,
+                "output_limit": 100,
+            },
         }
         (bundle / "metadata.json").write_text(json.dumps(meta), encoding="utf-8")
-        payload = {"skill": evaluate.summarize(cases, skill), "baseline": evaluate.summarize(cases, baseline)}
+        payload = {
+            "skill": evaluate.summarize(cases, skill),
+            "baseline": evaluate.summarize(cases, baseline),
+        }
         payload["comparison"] = evaluate.compare(payload["baseline"], payload["skill"])
-        (bundle / "comparison.json").write_text(json.dumps(payload, sort_keys=True), encoding="utf-8")
+        (bundle / "comparison.json").write_text(
+            json.dumps(payload, sort_keys=True), encoding="utf-8"
+        )
         (bundle / "README.md").write_text("Reproducible test bundle.\n", encoding="utf-8")
         return bundle
 
@@ -89,8 +106,7 @@ class SubmissionValidationTests(unittest.TestCase):
             with redirect_stdout(buffer):
                 code = validator.main(["--root", str(root)])
         names = [
-            Path(line.removeprefix("validated ")).name
-            for line in buffer.getvalue().splitlines()
+            Path(line.removeprefix("validated ")).name for line in buffer.getvalue().splitlines()
         ]
         self.assertEqual(code, 0)
         self.assertEqual(names, ["Zulu", "alpha"])

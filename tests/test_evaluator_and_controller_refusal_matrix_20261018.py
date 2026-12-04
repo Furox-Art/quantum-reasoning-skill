@@ -13,7 +13,12 @@ from quantum_reasoning_skill.reference import branch_controller as bc
 
 
 def valid_case():
-    return {"id": "sample", "domain": "reasoning", "prompt": "Which?", "accepted_answers": ["answer"]}
+    return {
+        "id": "sample",
+        "domain": "reasoning",
+        "prompt": "Which?",
+        "accepted_answers": ["answer"],
+    }
 
 
 def valid_result():
@@ -21,9 +26,15 @@ def valid_result():
 
 
 def metrics(**overrides):
-    fields = {"evidence": 0.9, "verification": 0.95, "independence": 0.9,
-              "information_gain": 0.5, "contradiction": 0.0,
-              "unresolved_assumptions": 0.0, "normalized_cost": 0.0}
+    fields = {
+        "evidence": 0.9,
+        "verification": 0.95,
+        "independence": 0.9,
+        "information_gain": 0.5,
+        "contradiction": 0.0,
+        "unresolved_assumptions": 0.0,
+        "normalized_cost": 0.0,
+    }
     fields.update(overrides)
     return bc.BranchMetrics(**fields)
 
@@ -66,7 +77,10 @@ class EvaluatorAdversarialContractTests(unittest.TestCase):
             for value in (True, -1, None, "fast"):
                 item = valid_result()
                 item[field] = value
-                with self.subTest(field=field, value=value), self.assertRaisesRegex(ValueError, "non-negative"):
+                with (
+                    self.subTest(field=field, value=value),
+                    self.assertRaisesRegex(ValueError, "non-negative"),
+                ):
                     evaluate.validate_result(item)
 
     def test_optional_telemetry_has_same_non_negative_contract(self):
@@ -108,9 +122,14 @@ class EvaluatorAdversarialContractTests(unittest.TestCase):
 
     def test_telemetry_statistics_are_grounded_in_actual_rows(self):
         row = valid_result()
-        row.update(branches_total=4, branches_distinct=3,
-                   contradictions_found=2, contradictions_resolved=1,
-                   revived_branches=1, recovered_errors=2)
+        row.update(
+            branches_total=4,
+            branches_distinct=3,
+            contradictions_found=2,
+            contradictions_resolved=1,
+            revived_branches=1,
+            recovered_errors=2,
+        )
         out = evaluate.summarize([valid_case()], [row])
         self.assertEqual(out["accuracy"], 1.0)
         self.assertEqual(out["branch_diversity_ratio"], 0.75)
@@ -127,9 +146,17 @@ class EvaluatorAdversarialContractTests(unittest.TestCase):
     def test_missing_files_exit_with_explicit_missing_input_code(self):
         with tempfile.TemporaryDirectory() as td:
             root = Path(td)
-            self.assertEqual(evaluate.main(["--cases", str(root / "no-cases.jsonl"),
-                                             "--skill", str(root / "no-results.jsonl")]),
-                             evaluate.EXIT_MISSING_INPUT)
+            self.assertEqual(
+                evaluate.main(
+                    [
+                        "--cases",
+                        str(root / "no-cases.jsonl"),
+                        "--skill",
+                        str(root / "no-results.jsonl"),
+                    ]
+                ),
+                evaluate.EXIT_MISSING_INPUT,
+            )
 
     def test_valid_replay_cli_writes_json_without_fabricated_results(self):
         with tempfile.TemporaryDirectory() as td:
@@ -139,8 +166,21 @@ class EvaluatorAdversarialContractTests(unittest.TestCase):
             output = root / "report.json"
             cases.write_text(json.dumps(valid_case()) + "\n", encoding="utf-8")
             results.write_text(json.dumps(valid_result()) + "\n", encoding="utf-8")
-            self.assertEqual(evaluate.main(["--cases", str(cases), "--skill", str(results),
-                                            "--cases-dir", td, "--output", str(output)]), 0)
+            self.assertEqual(
+                evaluate.main(
+                    [
+                        "--cases",
+                        str(cases),
+                        "--skill",
+                        str(results),
+                        "--cases-dir",
+                        td,
+                        "--output",
+                        str(output),
+                    ]
+                ),
+                0,
+            )
             payload = json.loads(output.read_text(encoding="utf-8"))
             self.assertEqual(payload["skill"]["cases_evaluated"], 1)
             self.assertNotIn("comparison", payload)
@@ -165,7 +205,10 @@ class BranchStateBoundaryTests(unittest.TestCase):
 
     def test_entropy_nonfinite_and_negative_inputs_are_rejected(self):
         for value in (float("nan"), float("inf"), -0.01):
-            with self.subTest(value=value), self.assertRaisesRegex(ValueError, "finite and non-negative"):
+            with (
+                self.subTest(value=value),
+                self.assertRaisesRegex(ValueError, "finite and non-negative"),
+            ):
                 bc.normalized_entropy([0.5, value])
 
     def test_entropy_infinite_sum_is_refused(self):
@@ -188,9 +231,18 @@ class BranchStateBoundaryTests(unittest.TestCase):
     def test_empty_or_low_scoring_branch_never_collapses(self):
         empty = bc.collapse_decision([])
         self.assertFalse(empty[0])
-        low = bc.Branch("weak", metrics(evidence=0, verification=0, independence=0,
-                                         information_gain=0, contradiction=1,
-                                         unresolved_assumptions=1, normalized_cost=1))
+        low = bc.Branch(
+            "weak",
+            metrics(
+                evidence=0,
+                verification=0,
+                independence=0,
+                information_gain=0,
+                contradiction=1,
+                unresolved_assumptions=1,
+                normalized_cost=1,
+            ),
+        )
         outcome = bc.collapse_decision([low])
         self.assertFalse(outcome[0])
 
@@ -241,9 +293,7 @@ class NonFiniteTelemetryRegressionTests(unittest.TestCase):
         for field in ("tokens", "tool_calls", "latency_ms"):
             item = valid_result()
             item[field] = json.loads("1e309")
-            with self.subTest(field=field), self.assertRaisesRegex(
-                ValueError, "must be finite"
-            ):
+            with self.subTest(field=field), self.assertRaisesRegex(ValueError, "must be finite"):
                 evaluate.validate_result(item)
 
     def test_optional_telemetry_refuses_nan_and_infinities(self):
@@ -258,9 +308,7 @@ class NonFiniteTelemetryRegressionTests(unittest.TestCase):
         for field in sorted(evaluate.OPTIONAL_TELEMETRY_FIELDS):
             item = valid_result()
             item[field] = json.loads("1e309")
-            with self.subTest(field=field), self.assertRaisesRegex(
-                ValueError, "must be finite"
-            ):
+            with self.subTest(field=field), self.assertRaisesRegex(ValueError, "must be finite"):
                 evaluate.validate_result(item)
 
     def test_summed_branch_counters_are_validated_before_dividing(self):
@@ -324,9 +372,7 @@ class NonFiniteTelemetryRegressionTests(unittest.TestCase):
     def test_safe_mean_refuses_non_finite_and_overflowing_inputs(self):
         self.assertIsNone(evaluate.safe_mean([]))
         for bad in (float("nan"), float("inf"), float("-inf")):
-            with self.subTest(value=bad), self.assertRaisesRegex(
-                ValueError, "must be finite"
-            ):
+            with self.subTest(value=bad), self.assertRaisesRegex(ValueError, "must be finite"):
                 evaluate.safe_mean([1.0, bad])
         with self.assertRaisesRegex(ValueError, "must be finite"):
             evaluate.safe_mean([1e308, 1e308])

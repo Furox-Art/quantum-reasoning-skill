@@ -17,14 +17,22 @@ from quantum_reasoning_skill.benchmark import validate_submission as subject
 def metadata():
     def conditions(label):
         return {
-        "instruction_config": label, "sampling": {}, "tool_availability": [],
-        "context_limit": 1000, "output_limit": 100,
-    }
+            "instruction_config": label,
+            "sampling": {},
+            "tool_availability": [],
+            "context_limit": 1000,
+            "output_limit": 100,
+        }
+
     return {
-        "provider": "auditable", "model": "model", "run_date": "2026-10-18",
-        "skill_version": "1.1.5", "repetitions_per_case": 1,
+        "provider": "auditable",
+        "model": "model",
+        "run_date": "2026-10-18",
+        "skill_version": "1.1.5",
+        "repetitions_per_case": 1,
         "failures_recorded": True,
-        "baseline": conditions("baseline"), "skill": conditions("skill"),
+        "baseline": conditions("baseline"),
+        "skill": conditions("skill"),
     }
 
 
@@ -47,7 +55,10 @@ class SubmissionMetadataRefusalTests(unittest.TestCase):
     def test_identity_fields_are_nonempty_strings(self):
         for name in ("provider", "model", "skill_version"):
             for value in ("", " ", None, 0, False, []):
-                with self.subTest(name=name, value=value), self.assertRaisesRegex(ValueError, "non-empty string"):
+                with (
+                    self.subTest(name=name, value=value),
+                    self.assertRaisesRegex(ValueError, "non-empty string"),
+                ):
                     doc = metadata()
                     doc[name] = value
                     subject.validate_metadata(doc)
@@ -62,7 +73,10 @@ class SubmissionMetadataRefusalTests(unittest.TestCase):
 
     def test_repetition_is_positive_integer_not_boolean(self):
         for value in (False, True, 0, -1, 1.0, None, "1"):
-            with self.subTest(value=value), self.assertRaisesRegex(ValueError, "repetitions_per_case"):
+            with (
+                self.subTest(value=value),
+                self.assertRaisesRegex(ValueError, "repetitions_per_case"),
+            ):
                 doc = metadata()
                 doc["repetitions_per_case"] = value
                 subject.validate_metadata(doc)
@@ -77,7 +91,10 @@ class SubmissionMetadataRefusalTests(unittest.TestCase):
     def test_both_comparison_settings_must_be_objects(self):
         for side in ("baseline", "skill"):
             for value in (None, [], True, "instructions"):
-                with self.subTest(side=side, value=value), self.assertRaisesRegex(ValueError, "must be an object"):
+                with (
+                    self.subTest(side=side, value=value),
+                    self.assertRaisesRegex(ValueError, "must be an object"),
+                ):
                     doc = metadata()
                     doc[side] = value
                     subject.validate_metadata(doc)
@@ -85,7 +102,10 @@ class SubmissionMetadataRefusalTests(unittest.TestCase):
     def test_each_comparison_field_is_required(self):
         for side in ("baseline", "skill"):
             for field in sorted(subject.COND_FIELDS):
-                with self.subTest(side=side, field=field), self.assertRaisesRegex(ValueError, "missing fields"):
+                with (
+                    self.subTest(side=side, field=field),
+                    self.assertRaisesRegex(ValueError, "missing fields"),
+                ):
                     doc = metadata()
                     doc[side].pop(field)
                     subject.validate_metadata(doc)
@@ -93,7 +113,10 @@ class SubmissionMetadataRefusalTests(unittest.TestCase):
     def test_instruction_config_cannot_be_blank_or_coerced(self):
         for side in ("baseline", "skill"):
             for value in ("", " ", None, False, 5):
-                with self.subTest(side=side, value=value), self.assertRaisesRegex(ValueError, "instruction_config"):
+                with (
+                    self.subTest(side=side, value=value),
+                    self.assertRaisesRegex(ValueError, "instruction_config"),
+                ):
                     doc = metadata()
                     doc[side]["instruction_config"] = value
                     subject.validate_metadata(doc)
@@ -101,7 +124,10 @@ class SubmissionMetadataRefusalTests(unittest.TestCase):
     def test_sampling_is_explicit_object(self):
         for side in ("baseline", "skill"):
             for value in (None, [], "temperature=0", False):
-                with self.subTest(side=side, value=value), self.assertRaisesRegex(ValueError, "sampling"):
+                with (
+                    self.subTest(side=side, value=value),
+                    self.assertRaisesRegex(ValueError, "sampling"),
+                ):
                     doc = metadata()
                     doc[side]["sampling"] = value
                     subject.validate_metadata(doc)
@@ -110,7 +136,10 @@ class SubmissionMetadataRefusalTests(unittest.TestCase):
         for side in ("baseline", "skill"):
             for field in ("context_limit", "output_limit"):
                 for value in (True, False, 0, -1, 0.5, "100"):
-                    with self.subTest(side=side, field=field, value=value), self.assertRaisesRegex(ValueError, field):
+                    with (
+                        self.subTest(side=side, field=field, value=value),
+                        self.assertRaisesRegex(ValueError, field),
+                    ):
                         doc = metadata()
                         doc[side][field] = value
                         subject.validate_metadata(doc)
@@ -157,11 +186,17 @@ class SubmissionMetadataRefusalTests(unittest.TestCase):
                     raise PermissionError("not accessible")
                 return real(path)
 
-            with patch.object(Path, "iterdir", unreadable), self.assertRaisesRegex(SystemExit, "not readable"):
+            with (
+                patch.object(Path, "iterdir", unreadable),
+                self.assertRaisesRegex(SystemExit, "not readable"),
+            ):
                 subject.main(["--root", str(target)])
 
     def test_duplicate_case_identifier_is_refused(self):
-        with patch.object(subject.evaluate, "validate_case", return_value=None), self.assertRaisesRegex(ValueError, "duplicate case id"):
+        with (
+            patch.object(subject.evaluate, "validate_case", return_value=None),
+            self.assertRaisesRegex(ValueError, "duplicate case id"),
+        ):
             subject._case_map([{"id": "same"}, {"id": "same"}])
 
 

@@ -17,14 +17,34 @@ def make_bundle(root):
     cases = [{"id": "one", "domain": "reasoning", "prompt": "One?", "accepted_answers": ["one"]}]
     baseline = [{"case_id": "one", "answer": "one", "tokens": 3, "tool_calls": 0, "latency_ms": 4}]
     skill = [{"case_id": "one", "answer": "one", "tokens": 2, "tool_calls": 0, "latency_ms": 3}]
-    for name, data in (("cases.jsonl", cases), ("baseline.jsonl", baseline), ("skill.jsonl", skill)):
+    for name, data in (
+        ("cases.jsonl", cases),
+        ("baseline.jsonl", baseline),
+        ("skill.jsonl", skill),
+    ):
         (bundle / name).write_text("".join(json.dumps(row) + "\n" for row in data))
-    cond = {"instruction_config": "reference", "sampling": {}, "tool_availability": [], "context_limit": None, "output_limit": None}
-    metadata = {"provider": "independent", "model": "reported", "run_date": "2026-10-18",
-                "skill_version": "1.1.5", "repetitions_per_case": 1,
-                "failures_recorded": True, "baseline": cond, "skill": cond}
+    cond = {
+        "instruction_config": "reference",
+        "sampling": {},
+        "tool_availability": [],
+        "context_limit": None,
+        "output_limit": None,
+    }
+    metadata = {
+        "provider": "independent",
+        "model": "reported",
+        "run_date": "2026-10-18",
+        "skill_version": "1.1.5",
+        "repetitions_per_case": 1,
+        "failures_recorded": True,
+        "baseline": cond,
+        "skill": cond,
+    }
     (bundle / "metadata.json").write_text(json.dumps(metadata))
-    summary = {"baseline": evaluate.summarize(cases, baseline), "skill": evaluate.summarize(cases, skill)}
+    summary = {
+        "baseline": evaluate.summarize(cases, baseline),
+        "skill": evaluate.summarize(cases, skill),
+    }
     summary["comparison"] = evaluate.compare(summary["baseline"], summary["skill"])
     (bundle / "comparison.json").write_text(json.dumps(summary))
     (bundle / "README.md").write_text("Independently reproducible results.\n")
@@ -37,7 +57,10 @@ class CommunityIntegrityAttackTests(unittest.TestCase):
             validator.validate_bundle(make_bundle(Path(td)))
 
     def test_missing_directory_is_not_an_empty_bundle(self):
-        with tempfile.TemporaryDirectory() as td, self.assertRaisesRegex(ValueError, "unreadable bundle directory"):
+        with (
+            tempfile.TemporaryDirectory() as td,
+            self.assertRaisesRegex(ValueError, "unreadable bundle directory"),
+        ):
             validator.validate_bundle(Path(td) / "not-created")
 
     def test_duplicate_baseline_and_skill_entries_are_refused(self):
@@ -68,13 +91,17 @@ class CommunityIntegrityAttackTests(unittest.TestCase):
     def test_oversized_json_and_readme_cannot_pass_byte_budget(self):
         with tempfile.TemporaryDirectory() as td:
             bundle = make_bundle(Path(td))
-            for name, loader in (("metadata.json", validator.load_json), ("README.md", validator.load_text)):
+            for name, loader in (
+                ("metadata.json", validator.load_json),
+                ("README.md", validator.load_text),
+            ):
                 with self.subTest(file=name), self.assertRaisesRegex(ValueError, "exceeds"):
                     loader(bundle / name, max_bytes=1)
 
     def test_cli_prints_validated_bundle_only_after_full_integrity_pass(self):
         from contextlib import redirect_stdout
         from io import StringIO
+
         with tempfile.TemporaryDirectory() as td:
             bundle = make_bundle(Path(td))
             output = StringIO()
@@ -110,16 +137,47 @@ class CommunityIntegrityAttackTests(unittest.TestCase):
             root = Path(td)
             case = root / "cases.jsonl"
             skill = root / "skill.jsonl"
-            case.write_text(json.dumps({"id": "one", "domain": "reasoning", "prompt": "p", "accepted_answers": ["one"]}) + "\n")
-            skill.write_text(json.dumps({"case_id": "one", "answer": "one", "tokens": 1, "tool_calls": 0, "latency_ms": 1}) + "\n")
-            self.assertEqual(evaluate.main(["--cases", str(case), "--skill", str(skill),
-                                           "--baseline", str(root / "unavailable.jsonl")]), evaluate.EXIT_MISSING_INPUT)
+            case.write_text(
+                json.dumps(
+                    {"id": "one", "domain": "reasoning", "prompt": "p", "accepted_answers": ["one"]}
+                )
+                + "\n"
+            )
+            skill.write_text(
+                json.dumps(
+                    {
+                        "case_id": "one",
+                        "answer": "one",
+                        "tokens": 1,
+                        "tool_calls": 0,
+                        "latency_ms": 1,
+                    }
+                )
+                + "\n"
+            )
+            self.assertEqual(
+                evaluate.main(
+                    [
+                        "--cases",
+                        str(case),
+                        "--skill",
+                        str(skill),
+                        "--baseline",
+                        str(root / "unavailable.jsonl"),
+                    ]
+                ),
+                evaluate.EXIT_MISSING_INPUT,
+            )
 
     def test_generic_near_tie_prevents_premature_branch_collapse(self):
         strong = bc.BranchMetrics(0.95, 0.98, 0.9, 0.1, 0, 0, 0)
         almost_strong = bc.BranchMetrics(0.94, 0.97, 0.9, 0.1, 0, 0, 0)
-        thresholds = bc.Thresholds(collapse_score=0.1, collapse_verification=0.1,
-                                   collapse_max_contradiction=1.0, collapse_margin=0.4)
+        thresholds = bc.Thresholds(
+            collapse_score=0.1,
+            collapse_verification=0.1,
+            collapse_max_contradiction=1.0,
+            collapse_margin=0.4,
+        )
         can, reason, _ = bc.collapse_decision(
             [bc.Branch("leader", strong), bc.Branch("alternative", almost_strong)], thresholds
         )
@@ -129,9 +187,13 @@ class CommunityIntegrityAttackTests(unittest.TestCase):
     def test_high_information_near_tie_is_reported_specifically(self):
         strong = bc.BranchMetrics(0.95, 0.98, 0.9, 0.75, 0, 0, 0)
         other = bc.BranchMetrics(0.94, 0.97, 0.9, 0.72, 0, 0, 0)
-        thresholds = bc.Thresholds(collapse_score=0.1, collapse_verification=0.1,
-                                   collapse_max_contradiction=1.0, collapse_margin=0.4,
-                                   unresolved_near_leader_margin=0.4)
+        thresholds = bc.Thresholds(
+            collapse_score=0.1,
+            collapse_verification=0.1,
+            collapse_max_contradiction=1.0,
+            collapse_margin=0.4,
+            unresolved_near_leader_margin=0.4,
+        )
         can, reason, _ = bc.collapse_decision(
             [bc.Branch("leader", strong), bc.Branch("alternative", other)], thresholds
         )

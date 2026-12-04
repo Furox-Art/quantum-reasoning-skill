@@ -456,9 +456,7 @@ def _run_single_policy(scenario: Scenario) -> ScenarioResult:
     # it did not commit to it. The clock still starts at the falsification step,
     # which clamps that head start to a zero delay.
     switched_step = (
-        1
-        if scenario.decoy_branch is not None and committed != scenario.decoy_branch
-        else None
+        1 if scenario.decoy_branch is not None and committed != scenario.decoy_branch else None
     )
     switch_success, switch_delay = _switch_outcome(scenario, switched_step)
 

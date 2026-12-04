@@ -229,11 +229,7 @@ class SwitchClockTests(unittest.TestCase):
         self.assertEqual(result.switch_delay_steps, 0)
 
     def test_decoy_without_a_falsification_event_leaves_the_metric_unset(self):
-        steps = [
-            scenarios.EvidenceStep(
-                1, {"H_A": _snapshot(), "H_B": _snapshot(evidence=0.95)}
-            )
-        ]
+        steps = [scenarios.EvidenceStep(1, {"H_A": _snapshot(), "H_B": _snapshot(evidence=0.95)})]
         result = runner._run_single_policy(
             _scenario(steps, scenario_type="falsification", decoy_branch="H_A")
         )
@@ -243,9 +239,7 @@ class SwitchClockTests(unittest.TestCase):
     def test_falsification_step_ignores_steps_without_the_decoy(self):
         steps = [
             scenarios.EvidenceStep(1, {"H_B": _snapshot()}),
-            scenarios.EvidenceStep(
-                2, {"H_A": _snapshot(contradiction=0.90), "H_B": _snapshot()}
-            ),
+            scenarios.EvidenceStep(2, {"H_A": _snapshot(contradiction=0.90), "H_B": _snapshot()}),
         ]
         scenario = _scenario(steps, decoy_branch="H_A")
         self.assertEqual(runner._falsification_step(scenario), 2)
@@ -253,17 +247,13 @@ class SwitchClockTests(unittest.TestCase):
     def test_aggregate_delay_mean_only_covers_successful_switches(self):
         sample = scenarios.build_falsification_scenarios()[0]
         success = runner._run_multi_policy(sample)
-        failure = dataclasses.replace(
-            success, switch_success=False, switch_delay_steps=None
-        )
+        failure = dataclasses.replace(success, switch_success=False, switch_delay_steps=None)
         summary = runner.aggregate([success, failure])
         self.assertEqual(
             summary["multi"]["falsification"]["mean_switch_delay_steps"],
             success.switch_delay_steps,
         )
-        self.assertEqual(
-            summary["multi"]["falsification"]["decision_switch_success_rate"], 0.5
-        )
+        self.assertEqual(summary["multi"]["falsification"]["decision_switch_success_rate"], 0.5)
 
 
 if __name__ == "__main__":

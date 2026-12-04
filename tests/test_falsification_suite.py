@@ -90,9 +90,7 @@ class ScenarioInventoryTests(unittest.TestCase):
 
     def test_case_records_round_trip(self):
         record = scenarios_mod.scenario_as_case_record(ALL_SCENARIOS[0])
-        self.assertEqual(
-            set(record) >= {"id", "domain", "prompt", "accepted_answers"}, True
-        )
+        self.assertEqual(set(record) >= {"id", "domain", "prompt", "accepted_answers"}, True)
         encoded = json.loads(json.dumps(record))
         self.assertEqual(encoded["id"], ALL_SCENARIOS[0].id)
 
@@ -135,18 +133,12 @@ class PolicyTests(unittest.TestCase):
             self.assertTrue(result.revival_success, scenario.id)
             self.assertTrue(result.correct, scenario.id)
             target = scenario.revived_branch
-            before = next(
-                step for step in result.steps if step.step == scenario.revival_step - 1
-            )
-            at_revival = next(
-                step for step in result.steps if step.step == scenario.revival_step
-            )
+            before = next(step for step in result.steps if step.step == scenario.revival_step - 1)
+            at_revival = next(step for step in result.steps if step.step == scenario.revival_step)
             # A revival requires a real prior state and a real transition, not
             # merely a branch that was never rejected.
             self.assertIn(target, before.branch_states, scenario.id)
-            self.assertIn(
-                before.branch_states[target], {"dormant", "rejected"}, scenario.id
-            )
+            self.assertIn(before.branch_states[target], {"dormant", "rejected"}, scenario.id)
             self.assertIn(target, at_revival.revived_this_step, scenario.id)
             self.assertEqual(at_revival.branch_states[target], "active", scenario.id)
 
@@ -159,9 +151,7 @@ class PolicyTests(unittest.TestCase):
             self.assertGreaterEqual(result.switch_delay_steps, 0, scenario.id)
             self.assertLessEqual(result.switch_delay_steps, runner.SWITCH_WINDOW)
             before = next(
-                step
-                for step in result.steps
-                if step.step == scenario.falsified_at_step - 1
+                step for step in result.steps if step.step == scenario.falsified_at_step - 1
             )
             self.assertEqual(before.leader, scenario.decoy_branch, scenario.id)
 
@@ -228,12 +218,8 @@ class AggregateTests(unittest.TestCase):
     def test_aggregate_reports_expected_headline_numbers(self):
         assert_close(self.summary["single"]["accuracy"], 2 / 9)
         assert_close(self.summary["multi"]["accuracy"], 1.0)
-        assert_close(
-            self.summary["single"]["falsification"]["decision_switch_success_rate"], 0.0
-        )
-        assert_close(
-            self.summary["multi"]["falsification"]["decision_switch_success_rate"], 1.0
-        )
+        assert_close(self.summary["single"]["falsification"]["decision_switch_success_rate"], 0.0)
+        assert_close(self.summary["multi"]["falsification"]["decision_switch_success_rate"], 1.0)
         assert_close(self.summary["multi"]["revival"]["revival_success_rate"], 1.0)
 
     def test_comparison_deltas_are_consistent(self):
@@ -246,10 +232,7 @@ class AggregateTests(unittest.TestCase):
     def test_reliability_rows_reference_every_committed_step(self):
         rows = runner.reliability_rows(self.results)
         committed = sum(
-            1
-            for result in self.results
-            for step in result.steps
-            if step.answer_committed
+            1 for result in self.results for step in result.steps if step.answer_committed
         )
         self.assertEqual(len(rows), committed)
         for row in rows:
@@ -263,9 +246,7 @@ class ArtifactTests(unittest.TestCase):
         self.assertTrue(path.exists(), "run run_suite.py to generate artifacts")
         rows = [json.loads(line) for line in path.read_text().splitlines() if line.strip()]
         self.assertEqual(len(rows), len(ALL_SCENARIOS))
-        self.assertEqual(
-            [row["id"] for row in rows], [s.id for s in ALL_SCENARIOS]
-        )
+        self.assertEqual([row["id"] for row in rows], [s.id for s in ALL_SCENARIOS])
 
     def test_results_json_matches_fresh_run(self):
         path = SUITE_DIR / "results" / "results.json"
@@ -312,9 +293,7 @@ class ToleranceTests(unittest.TestCase):
             block = self.stored["summary"][policy]
             fresh_block = self.fresh_summary[policy]
             for field in ("brier_score", "mean_tokens_per_scenario"):
-                pairs.append(
-                    (f"{policy}.{field}", block[field], fresh_block[field])
-                )
+                pairs.append((f"{policy}.{field}", block[field], fresh_block[field]))
         for stored_row, fresh_result in zip(
             self.stored["per_scenario"], self.fresh_results, strict=True
         ):
@@ -325,11 +304,13 @@ class ToleranceTests(unittest.TestCase):
             for stored_step, fresh_step in zip(
                 stored_row["steps"], fresh_result.steps, strict=True
             ):
-                pairs.append((
-                    f"{label}.step{stored_step['step']}.leader_score",
-                    stored_step["leader_score"],
-                    fresh_step.leader_score,
-                ))
+                pairs.append(
+                    (
+                        f"{label}.step{stored_step['step']}.leader_score",
+                        stored_step["leader_score"],
+                        fresh_step.leader_score,
+                    )
+                )
         # Reliability bins are keyed by scenario/policy/step, so rebuild them from
         # the fresh run rather than zipping by index.
         fresh_bins = [
@@ -344,11 +325,13 @@ class ToleranceTests(unittest.TestCase):
                 (stored_bin["scenario_id"], stored_bin["policy"], stored_bin["step"]),
                 (scenario_id, policy, row["step"]),
             )
-            pairs.append((
-                f"{scenario_id}/{policy}.step{row['step']}.truth_probability",
-                stored_bin["truth_probability"],
-                row["probabilities"].get(row["truth"], 0.0),
-            ))
+            pairs.append(
+                (
+                    f"{scenario_id}/{policy}.step{row['step']}.truth_probability",
+                    stored_bin["truth_probability"],
+                    row["probabilities"].get(row["truth"], 0.0),
+                )
+            )
         return pairs
 
     def test_the_documented_tolerance_absorbs_every_artifact_difference(self):

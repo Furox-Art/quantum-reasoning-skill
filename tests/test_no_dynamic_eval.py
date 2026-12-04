@@ -29,9 +29,7 @@ import conftest  # noqa: E402  (repository root is on sys.path only after the in
 assert_close = conftest.assert_close
 
 evaluate = importlib.import_module("quantum_reasoning_skill.benchmark.evaluate")
-validator = importlib.import_module(
-    "quantum_reasoning_skill.benchmark.validate_submission"
-)
+validator = importlib.import_module("quantum_reasoning_skill.benchmark.validate_submission")
 
 #: Directories whose Python sources ship to users or run in CI.
 SCANNED_DIRS = ("quantum_reasoning_skill",)
@@ -200,21 +198,44 @@ class UntrustedPayloadTests(unittest.TestCase):
     def make_bundle(self, bundle: Path) -> Path:
         bundle.mkdir(parents=True)
         cases = [{"id": "c1", "domain": "math", "prompt": "1+1?", "accepted_answers": ["2"]}]
-        baseline = [{"case_id": "c1", "answer": "2", "tokens": 10, "tool_calls": 0, "latency_ms": 100}]
+        baseline = [
+            {"case_id": "c1", "answer": "2", "tokens": 10, "tool_calls": 0, "latency_ms": 100}
+        ]
         skill = [{"case_id": "c1", "answer": "2", "tokens": 12, "tool_calls": 0, "latency_ms": 110}]
         (bundle / "cases.jsonl").write_text(json.dumps(cases[0]) + "\n", encoding="utf-8")
         (bundle / "baseline.jsonl").write_text(json.dumps(baseline[0]) + "\n", encoding="utf-8")
         (bundle / "skill.jsonl").write_text(json.dumps(skill[0]) + "\n", encoding="utf-8")
         meta = {
-            "provider": "example", "model": "model", "run_date": "2026-09-07",
-            "skill_version": "0.3.0", "repetitions_per_case": 1, "failures_recorded": True,
-            "baseline": {"instruction_config": "baseline", "sampling": {}, "tool_availability": [], "context_limit": 1000, "output_limit": 100},
-            "skill": {"instruction_config": "SKILL.md", "sampling": {}, "tool_availability": [], "context_limit": 1000, "output_limit": 100},
+            "provider": "example",
+            "model": "model",
+            "run_date": "2026-09-07",
+            "skill_version": "0.3.0",
+            "repetitions_per_case": 1,
+            "failures_recorded": True,
+            "baseline": {
+                "instruction_config": "baseline",
+                "sampling": {},
+                "tool_availability": [],
+                "context_limit": 1000,
+                "output_limit": 100,
+            },
+            "skill": {
+                "instruction_config": "SKILL.md",
+                "sampling": {},
+                "tool_availability": [],
+                "context_limit": 1000,
+                "output_limit": 100,
+            },
         }
         (bundle / "metadata.json").write_text(json.dumps(meta), encoding="utf-8")
-        payload = {"skill": evaluate.summarize(cases, skill), "baseline": evaluate.summarize(cases, baseline)}
+        payload = {
+            "skill": evaluate.summarize(cases, skill),
+            "baseline": evaluate.summarize(cases, baseline),
+        }
         payload["comparison"] = evaluate.compare(payload["baseline"], payload["skill"])
-        (bundle / "comparison.json").write_text(json.dumps(payload, sort_keys=True), encoding="utf-8")
+        (bundle / "comparison.json").write_text(
+            json.dumps(payload, sort_keys=True), encoding="utf-8"
+        )
         (bundle / "README.md").write_text("Reproducible test bundle.\n", encoding="utf-8")
         return bundle
 
@@ -270,8 +291,13 @@ class UntrustedPayloadTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp:
             target = Path(tmp) / "results.jsonl"
             row = {
-                "case_id": "c1", "answer": "2", "tokens": 10, "tool_calls": 0,
-                "latency_ms": 100, "__reduce__": [PAYLOAD], "note": "harmless",
+                "case_id": "c1",
+                "answer": "2",
+                "tokens": 10,
+                "tool_calls": 0,
+                "latency_ms": 100,
+                "__reduce__": [PAYLOAD],
+                "note": "harmless",
             }
             target.write_text(json.dumps(row) + "\n", encoding="utf-8")
             rows = evaluate.read_jsonl(target)
@@ -286,8 +312,16 @@ class UntrustedPayloadTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp:
             target = Path(tmp) / "cases.jsonl"
             target.write_text(
-                json.dumps({"id": "c1", "domain": "m", "prompt": "p",
-                            "accepted_answers": ["a"], "__reduce__": ["os.system", ["id"]]}) + "\n",
+                json.dumps(
+                    {
+                        "id": "c1",
+                        "domain": "m",
+                        "prompt": "p",
+                        "accepted_answers": ["a"],
+                        "__reduce__": ["os.system", ["id"]],
+                    }
+                )
+                + "\n",
                 encoding="utf-8",
             )
             rows = evaluate.read_jsonl(target)

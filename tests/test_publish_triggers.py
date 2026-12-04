@@ -380,7 +380,7 @@ class PrereleasePolicyTests(unittest.TestCase):
         text = (WORKFLOW_DIR / "npm-publish.yml").read_text(encoding="utf-8")
         self.assertIn("args+=(--tag next)", text)
         self.assertIn("args+=(--tag latest)", text)
-        self.assertIn('PRERELEASE: ${{ steps.meta.outputs.prerelease }}', text)
+        self.assertIn("PRERELEASE: ${{ steps.meta.outputs.prerelease }}", text)
 
 
 if __name__ == "__main__":

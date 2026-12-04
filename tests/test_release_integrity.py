@@ -406,9 +406,7 @@ class CurrentReleaseAttestationTests(unittest.TestCase):
 
     def test_documented_historical_token_gap_is_allowed(self):
         self.assertEqual(
-            guard.check_current_release_attestation(
-                "1.1.5", frozenset({"1.1.5"}), frozenset()
-            ),
+            guard.check_current_release_attestation("1.1.5", frozenset({"1.1.5"}), frozenset()),
             [],
         )
 

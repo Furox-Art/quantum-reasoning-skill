@@ -31,23 +31,17 @@ VALID_TEXT = (
     "---\n"
     "name: quantum-reasoning\n"
     f"description: {DESCRIPTION}\n"
-    "---\n"
-    + "\n".join(f"body line {number}" for number in range(20))
-    + "\n"
+    "---\n" + "\n".join(f"body line {number}" for number in range(20)) + "\n"
 )
 
 
-def skill_text(
-    *, name: str = "quantum-reasoning", body_lines: int = 20
-) -> str:
+def skill_text(*, name: str = "quantum-reasoning", body_lines: int = 20) -> str:
     """Build a minimal skill document with a controllable name and body."""
     return (
         "---\n"
         f"name: {name}\n"
         f"description: {DESCRIPTION}\n"
-        "---\n"
-        + "\n".join(f"body line {number}" for number in range(body_lines))
-        + "\n"
+        "---\n" + "\n".join(f"body line {number}" for number in range(body_lines)) + "\n"
     )
 
 
@@ -91,9 +85,7 @@ class LocateSkillFileTests(unittest.TestCase):
     def test_returns_none_when_no_candidate_exists(self):
         with tempfile.TemporaryDirectory() as tmp:
             missing = Path(tmp) / "SKILL.md"
-            with mock.patch.object(
-                cli, "_candidate_skill_paths", return_value=[missing]
-            ):
+            with mock.patch.object(cli, "_candidate_skill_paths", return_value=[missing]):
                 self.assertIsNone(cli.locate_skill_file())
 
 
@@ -116,9 +108,7 @@ class PackageVersionTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp:
             version_file = Path(tmp) / "VERSION"
             version_file.write_text("v9.8.7\n", encoding="utf-8")
-            with mock.patch.object(
-                cli, "_candidate_version_paths", return_value=[version_file]
-            ):
+            with mock.patch.object(cli, "_candidate_version_paths", return_value=[version_file]):
                 self.assertEqual(cli.package_version(), "9.8.7")
 
 
@@ -146,13 +136,9 @@ class ParseFrontMatterTests(unittest.TestCase):
         self.assertEqual(fence_end, 5)
 
     def test_rejects_empty_text_and_missing_opening_fence(self):
-        with self.assertRaisesRegex(
-            ValueError, "must start with a `---` front matter fence"
-        ):
+        with self.assertRaisesRegex(ValueError, "must start with a `---` front matter fence"):
             cli.parse_front_matter("")
-        with self.assertRaisesRegex(
-            ValueError, "must start with a `---` front matter fence"
-        ):
+        with self.assertRaisesRegex(ValueError, "must start with a `---` front matter fence"):
             cli.parse_front_matter("name: quantum-reasoning\n")
 
     def test_rejects_unclosed_front_matter(self):
@@ -285,18 +271,14 @@ class MainTests(unittest.TestCase):
     def test_validate_returns_success_for_a_valid_document(self):
         path = self.write_skill()
 
-        code, stdout, stderr = run_main(
-            ["--skill-file", str(path), "--validate", "--quiet"]
-        )
+        code, stdout, stderr = run_main(["--skill-file", str(path), "--validate", "--quiet"])
 
         self.assertEqual((code, stdout, stderr), (0, "", ""))
 
     def test_validate_returns_failure_for_an_invalid_document(self):
         path = self.write_skill("---\n---\n")
 
-        code, stdout, stderr = run_main(
-            ["--skill-file", str(path), "--validate", "--quiet"]
-        )
+        code, stdout, stderr = run_main(["--skill-file", str(path), "--validate", "--quiet"])
 
         self.assertEqual((code, stdout, stderr), (1, "", ""))
 
@@ -331,9 +313,7 @@ class MainTests(unittest.TestCase):
     def test_os_error_reading_the_skill_file_exits_two(self):
         path = self.write_skill()
 
-        with mock.patch.object(
-            Path, "read_text", side_effect=OSError("permission denied")
-        ):
+        with mock.patch.object(Path, "read_text", side_effect=OSError("permission denied")):
             code, stdout, stderr = run_main(["--skill-file", str(path)])
 
         self.assertEqual(code, 2)
@@ -370,9 +350,7 @@ class MainTests(unittest.TestCase):
             "--quiet",
         ]
 
-        with mock.patch.object(sys, "argv", argv), self.assertRaises(
-            SystemExit
-        ) as raised:
+        with mock.patch.object(sys, "argv", argv), self.assertRaises(SystemExit) as raised:
             runpy.run_path(str(CLI_PATH), run_name="__main__")
 
         self.assertEqual(raised.exception.code, 0)

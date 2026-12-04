@@ -155,12 +155,8 @@ def build_bundle(root: Path, name: str, evaluate: ModuleType) -> Path:
         "skill": evaluate.summarize(cases, skill),
     }
     summary["comparison"] = evaluate.compare(summary["baseline"], summary["skill"])
-    (bundle / "comparison.json").write_text(
-        json.dumps(summary, sort_keys=True), encoding="utf-8"
-    )
-    (bundle / "README.md").write_text(
-        "Determinism matrix fixture bundle.\n", encoding="utf-8"
-    )
+    (bundle / "comparison.json").write_text(json.dumps(summary, sort_keys=True), encoding="utf-8")
+    (bundle / "README.md").write_text("Determinism matrix fixture bundle.\n", encoding="utf-8")
     return bundle
 
 
@@ -179,8 +175,7 @@ def validation_sample(validator: ModuleType, evaluate: ModuleType) -> dict[str, 
         with redirect_stdout(buffer):
             code = validator.main(["--root", str(root)])
         order = [
-            Path(line.removeprefix("validated ")).name
-            for line in buffer.getvalue().splitlines()
+            Path(line.removeprefix("validated ")).name for line in buffer.getvalue().splitlines()
         ]
     return {"exit": code, "order": order}
 
@@ -218,9 +213,7 @@ def main() -> None:
         "Zulu",
         "alpha",
     ]:
-        raise SystemExit(
-            "bundle validation did not report the fixtures in raw-name order"
-        )
+        raise SystemExit("bundle validation did not report the fixtures in raw-name order")
     artifact_dir = os.environ.get("DETERMINISM_ARTIFACT_DIR")
     if artifact_dir:
         Path(artifact_dir, "payload.json").write_text(

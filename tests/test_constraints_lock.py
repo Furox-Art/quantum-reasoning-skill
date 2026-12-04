@@ -42,8 +42,7 @@ def pyproject_pins() -> dict[str, str]:
     """
     text = (ROOT / "pyproject.toml").read_text(encoding="utf-8")
     return {
-        name.lower().replace("_", "-"): version
-        for name, version in PYPROJECT_PIN_RE.findall(text)
+        name.lower().replace("_", "-"): version for name, version in PYPROJECT_PIN_RE.findall(text)
     }
 
 
@@ -59,9 +58,7 @@ def parse_constraints(text: str) -> dict[str, dict]:
             name, version = pin.group(1), pin.group(2)
             key = name.lower().replace("_", "-").replace(".", "-")
             if key in entries:
-                raise AssertionError(
-                    f"constraints.txt:{line_number}: {name} pinned more than once"
-                )
+                raise AssertionError(f"constraints.txt:{line_number}: {name} pinned more than once")
             entries[key] = {"name": name, "version": version, "hashes": [], "line": line_number}
             continue
         digest = HASH_RE.match(line)
@@ -117,9 +114,7 @@ class ConstraintsLockTests(unittest.TestCase):
     def test_no_duplicate_hashes(self):
         for key, entry in sorted(self.entries.items()):
             with self.subTest(package=key):
-                self.assertEqual(
-                    len(entry["hashes"]), len(set(entry["hashes"])), "duplicate hash"
-                )
+                self.assertEqual(len(entry["hashes"]), len(set(entry["hashes"])), "duplicate hash")
 
     def test_required_tools_are_locked(self):
         present = set(self.entries)

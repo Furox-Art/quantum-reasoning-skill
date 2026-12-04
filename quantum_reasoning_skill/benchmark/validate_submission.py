@@ -12,12 +12,14 @@ untrusted input. The validator therefore:
   ``yaml.load`` or other deserialisation of contributed data;
 * bounds file sizes so a large submission fails fast.
 """
+
 from __future__ import annotations
 
 import argparse
 import json
 from datetime import date
 from pathlib import Path
+
 try:  # `python -m quantum_reasoning_skill.benchmark.validate_submission`
     from quantum_reasoning_skill.benchmark import evaluate
     from quantum_reasoning_skill.benchmark.paths import (
@@ -39,9 +41,31 @@ except ImportError:  # `python quantum_reasoning_skill/benchmark/validate_submis
         safe_bundle_member,
     )
 
-REQUIRED_FILES = {"metadata.json", "cases.jsonl", "baseline.jsonl", "skill.jsonl", "comparison.json", "README.md"}
-COND_FIELDS = {"instruction_config", "sampling", "tool_availability", "context_limit", "output_limit"}
-META_FIELDS = {"provider", "model", "run_date", "skill_version", "repetitions_per_case", "baseline", "skill", "failures_recorded"}
+REQUIRED_FILES = {
+    "metadata.json",
+    "cases.jsonl",
+    "baseline.jsonl",
+    "skill.jsonl",
+    "comparison.json",
+    "README.md",
+}
+COND_FIELDS = {
+    "instruction_config",
+    "sampling",
+    "tool_availability",
+    "context_limit",
+    "output_limit",
+}
+META_FIELDS = {
+    "provider",
+    "model",
+    "run_date",
+    "skill_version",
+    "repetitions_per_case",
+    "baseline",
+    "skill",
+    "failures_recorded",
+}
 
 #: Community bundles sit beside the validator inside the package, so the default
 #: works from a checkout and from an installed wheel alike.
@@ -89,15 +113,16 @@ def validate_metadata(meta: object) -> None:
         missing_cond = COND_FIELDS - set(value)
         if missing_cond:
             raise ValueError(f"metadata.{name} missing fields: {sorted(missing_cond)}")
-        if not isinstance(value["instruction_config"], str) or not value["instruction_config"].strip():
+        if (
+            not isinstance(value["instruction_config"], str)
+            or not value["instruction_config"].strip()
+        ):
             raise ValueError(f"metadata.{name}.instruction_config must be non-empty")
         if not isinstance(value["sampling"], dict):
             raise ValueError(f"metadata.{name}.sampling must be an object")
         for limit in ("context_limit", "output_limit"):
             v = value[limit]
-            if v is not None and (
-                not isinstance(v, int) or isinstance(v, bool) or v < 1
-            ):
+            if v is not None and (not isinstance(v, int) or isinstance(v, bool) or v < 1):
                 raise ValueError(f"metadata.{name}.{limit} must be null or >= 1")
 
 
@@ -185,9 +210,7 @@ def main(argv: list[str] | None = None) -> int:
             key=lambda p: p.name,
         )
     except OSError as exc:
-        raise SystemExit(
-            f"community benchmark root not readable: {root}: {exc}"
-        ) from exc
+        raise SystemExit(f"community benchmark root not readable: {root}: {exc}") from exc
     if not bundles and not args.allow_empty:
         raise SystemExit("no community benchmark bundles found")
     for bundle in bundles:

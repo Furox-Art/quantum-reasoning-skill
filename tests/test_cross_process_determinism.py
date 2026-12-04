@@ -18,7 +18,7 @@ from pathlib import Path
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
 
-CHILD = r'''
+CHILD = r"""
 import importlib.util
 import json
 import sys
@@ -82,7 +82,7 @@ payload["evaluation"] = {
 }
 
 print(json.dumps(payload, ensure_ascii=False))
-'''
+"""
 
 
 def _run_with_hash_seed(seed: str) -> str:

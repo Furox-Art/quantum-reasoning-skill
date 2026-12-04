@@ -37,9 +37,7 @@ class ReadmeBadgeTests(unittest.TestCase):
                 for number, line in enumerate(self.text.splitlines(), start=1)
                 if pattern.search(line)
             ]
-            self.assertEqual(
-                offending, [], f"README.md still uses {label}: {offending}"
-            )
+            self.assertEqual(offending, [], f"README.md still uses {label}: {offending}")
 
     def test_download_stats_link_to_pypi(self):
         self.assertIn(f"]({PYPI_STATS})", self.text)

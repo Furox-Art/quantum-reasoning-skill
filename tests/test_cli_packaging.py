@@ -45,13 +45,9 @@ class WheelBoundaryTests(unittest.TestCase):
             outdir = Path(tmp)
             self._build_wheel(outdir)
             wheels = sorted(outdir.glob("*.whl"))
-            self.assertEqual(
-                len(wheels), 1, f"expected exactly one wheel, found {wheels!r}"
-            )
+            self.assertEqual(len(wheels), 1, f"expected exactly one wheel, found {wheels!r}")
             with zipfile.ZipFile(wheels[0]) as archive:
-                top_level = {
-                    name.split("/", 1)[0] for name in archive.namelist() if name
-                }
+                top_level = {name.split("/", 1)[0] for name in archive.namelist() if name}
 
         dist_info = {name for name in top_level if name.endswith(".dist-info")}
         self.assertEqual(
@@ -82,9 +78,7 @@ class WheelBoundaryTests(unittest.TestCase):
                 str(outdir),
             ]
             try:
-                subprocess.run(
-                    command, cwd=ROOT, check=True, capture_output=True, text=True
-                )
+                subprocess.run(command, cwd=ROOT, check=True, capture_output=True, text=True)
             except subprocess.CalledProcessError:
                 # ``build`` without hatchling cannot use --no-isolation; retry
                 # below with pip's isolated build rather than masking the error.
@@ -102,11 +96,8 @@ class WheelBoundaryTests(unittest.TestCase):
             str(ROOT),
         ]
         try:
-            subprocess.run(
-                command, cwd=ROOT, check=True, capture_output=True, text=True
-            )
+            subprocess.run(command, cwd=ROOT, check=True, capture_output=True, text=True)
         except subprocess.CalledProcessError as exc:
             raise AssertionError(
-                "building the wheel failed:\n"
-                f"stdout:\n{exc.stdout}\nstderr:\n{exc.stderr}"
+                f"building the wheel failed:\nstdout:\n{exc.stdout}\nstderr:\n{exc.stderr}"
             ) from None

@@ -73,7 +73,9 @@ class FalsificationArtifactTests(unittest.TestCase):
                 self.assertIn("truth", item)
                 self.assertIn("switch_success", item)
                 self.assertIn("revival_success", item)
-                self.assertEqual(item["total_tokens"], sum(step["tokens"] for step in item["steps"]))
+                self.assertEqual(
+                    item["total_tokens"], sum(step["tokens"] for step in item["steps"])
+                )
 
     def test_markdown_contains_all_scenarios_and_calibration(self):
         report = subject.render_markdown_table(self.summary, self.results)
@@ -85,7 +87,23 @@ class FalsificationArtifactTests(unittest.TestCase):
 
     def test_missing_switch_and_revival_are_reported_as_na(self):
         step = subject.StepRecord(1, "a", 0.5, {"a": 1.0}, True, True, 1, 0, 0)
-        result = subject.ScenarioResult("synthetic", "control", "single", "a", "a", True, [step], 0, 0.0, 0.0, None, None, 0, None, None)
+        result = subject.ScenarioResult(
+            "synthetic",
+            "control",
+            "single",
+            "a",
+            "a",
+            True,
+            [step],
+            0,
+            0.0,
+            0.0,
+            None,
+            None,
+            0,
+            None,
+            None,
+        )
         self.assertEqual(subject._switch_text(result), "n/a")
         self.assertEqual(subject._revival_text(result), "n/a")
         self.assertIsNone(subject.results_to_dicts([result])[0]["brier"])
@@ -107,7 +125,11 @@ class FalsificationArtifactTests(unittest.TestCase):
             root = Path(td)
             output = root / "reports"
             cases = root / "replay" / "cases.jsonl"
-            with patch.object(sys, "argv", ["runner.py", "--output-dir", str(output), "--cases-output", str(cases), "--quiet"]):
+            with patch.object(
+                sys,
+                "argv",
+                ["runner.py", "--output-dir", str(output), "--cases-output", str(cases), "--quiet"],
+            ):
                 self.assertEqual(subject.main(), 0)
             self.assertTrue((output / "RESULTS.md").is_file())
             self.assertTrue(cases.is_file())
@@ -123,7 +145,20 @@ class FalsificationArtifactTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as td:
             root = Path(td)
             console = StringIO()
-            with patch.object(sys, "argv", ["runner.py", "--output-dir", str(root / "results"), "--cases-output", str(root / "cases.jsonl")]), redirect_stdout(console):
+            with (
+                patch.object(
+                    sys,
+                    "argv",
+                    [
+                        "runner.py",
+                        "--output-dir",
+                        str(root / "results"),
+                        "--cases-output",
+                        str(root / "cases.jsonl"),
+                    ],
+                ),
+                redirect_stdout(console),
+            ):
                 self.assertEqual(subject.main(), 0)
             self.assertIn("wrote ", console.getvalue())
             self.assertIn("## Per-scenario results", console.getvalue())

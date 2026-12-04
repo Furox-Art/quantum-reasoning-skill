@@ -99,9 +99,7 @@ def read_text_limited(path: Path, max_bytes: int) -> str:
         raise MissingInputError(f"{path}: no such input file")
     size = path.stat().st_size
     if size > max_bytes:
-        raise UnsafeJsonError(
-            f"{path}: {size} bytes exceeds the {max_bytes} byte limit"
-        )
+        raise UnsafeJsonError(f"{path}: {size} bytes exceeds the {max_bytes} byte limit")
     return path.read_text(encoding="utf-8")
 
 
@@ -121,7 +119,9 @@ def resolve_input(path: Path, *, cases_dir: Path | None, what: str) -> Path:
     return require_within(target.parent, target, what=what)
 
 
-def read_jsonl(path: Path, *, base: Path | None = None, max_bytes: int = DEFAULT_MAX_BYTES) -> list[dict[str, Any]]:
+def read_jsonl(
+    path: Path, *, base: Path | None = None, max_bytes: int = DEFAULT_MAX_BYTES
+) -> list[dict[str, Any]]:
     """Parse a JSON Lines file into a list of objects.
 
     ``base`` confines the read to a directory; when omitted the file's own parent
@@ -195,9 +195,7 @@ def validate_result(result: dict[str, Any]) -> None:
         if field in result:
             value = result[field]
             if not isinstance(value, (int, float)) or isinstance(value, bool) or value < 0:
-                raise ValueError(
-                    f"result {result['case_id']!r}: {field} must be non-negative"
-                )
+                raise ValueError(f"result {result['case_id']!r}: {field} must be non-negative")
             require_finite(value, f"result {result['case_id']!r}: {field}")
     if "branches_distinct" in result and "branches_total" in result:
         if result["branches_distinct"] > result["branches_total"]:
@@ -281,9 +279,7 @@ def summarize(cases: list[dict[str, Any]], results: list[dict[str, Any]]) -> dic
     total_branches = sum(row["branches_total"] for row in branch_rows)
     distinct_branches = sum(row["branches_distinct"] for row in branch_rows)
     contradictions_found = sum(row["contradictions_found"] for row in contradiction_rows)
-    contradictions_resolved = sum(
-        row["contradictions_resolved"] for row in contradiction_rows
-    )
+    contradictions_resolved = sum(row["contradictions_resolved"] for row in contradiction_rows)
 
     # The counters are summed before any division, and a float sum that
     # overflows becomes ``inf`` without raising. Validating the totals here --
@@ -300,12 +296,8 @@ def summarize(cases: list[dict[str, Any]], results: list[dict[str, Any]]) -> dic
         "missing_case_ids": missing_cases,
         "accuracy": safe_ratio(correct, total),
         "mean_tokens": safe_mean(float(result["tokens"]) for _, result, _ in evaluated),
-        "mean_tool_calls": safe_mean(
-            float(result["tool_calls"]) for _, result, _ in evaluated
-        ),
-        "mean_latency_ms": safe_mean(
-            float(result["latency_ms"]) for _, result, _ in evaluated
-        ),
+        "mean_tool_calls": safe_mean(float(result["tool_calls"]) for _, result, _ in evaluated),
+        "mean_latency_ms": safe_mean(float(result["latency_ms"]) for _, result, _ in evaluated),
         "branch_diversity_ratio": safe_ratio(distinct_branches, total_branches),
         "revival_rate_per_case": safe_mean(
             float(result.get("revived_branches", 0)) for _, result, _ in evaluated
@@ -313,9 +305,7 @@ def summarize(cases: list[dict[str, Any]], results: list[dict[str, Any]]) -> dic
         "error_recovery_rate_per_case": safe_mean(
             float(result.get("recovered_errors", 0)) for _, result, _ in evaluated
         ),
-        "contradiction_resolution_rate": safe_ratio(
-            contradictions_resolved, contradictions_found
-        ),
+        "contradiction_resolution_rate": safe_ratio(contradictions_resolved, contradictions_found),
     }
 
 
@@ -334,9 +324,7 @@ def absolute_change(new: float | None, old: float | None) -> float | None:
 def compare(baseline: dict[str, Any], skill: dict[str, Any]) -> dict[str, Any]:
     return {
         "accuracy_delta": absolute_change(skill["accuracy"], baseline["accuracy"]),
-        "tokens_percent_change": percent_change(
-            skill["mean_tokens"], baseline["mean_tokens"]
-        ),
+        "tokens_percent_change": percent_change(skill["mean_tokens"], baseline["mean_tokens"]),
         "tool_calls_percent_change": percent_change(
             skill["mean_tool_calls"], baseline["mean_tool_calls"]
         ),

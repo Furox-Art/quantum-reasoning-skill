@@ -230,17 +230,13 @@ def axis_effectiveness(
             return None
         return json.dumps([probe.get(field) for field in fields], sort_keys=True)
 
-    def effective_states(
-        values: list[str], fixed: list[str], axis: str
-    ) -> list[set[str]]:
+    def effective_states(values: list[str], fixed: list[str], axis: str) -> list[set[str]]:
         fields = ("locale",) if axis == "locale" else ("tzname", "timezone", "altzone")
         pages = []
         for pinned in fixed:
             states = set()
             for value in values:
-                locale, timezone = (
-                    (value, pinned) if axis == "locale" else (pinned, value)
-                )
+                locale, timezone = (value, pinned) if axis == "locale" else (pinned, value)
                 state = observed(locale, timezone, fields)
                 if state is not None:
                     states.add(state)
@@ -253,9 +249,7 @@ def axis_effectiveness(
         ("timezone", timezones, locales),
     ):
         pages = effective_states(requested, fixed, axis)
-        applied = len(requested) <= 1 or (
-            bool(pages) and all(len(states) > 1 for states in pages)
-        )
+        applied = len(requested) <= 1 or (bool(pages) and all(len(states) > 1 for states in pages))
         report[axis] = {"requested": list(requested), "applied": applied}
         if not applied:
             report[axis]["note"] = (
@@ -372,13 +366,10 @@ def command_run(args: argparse.Namespace) -> int:
     failures = [run for run in runs if run["exit_code"] != 0]
     summary = summarize(runs)
     thread_probes = {
-        str(threads): probe_threads(threads, args.timeout)
-        for threads in sorted(set(args.threads))
+        str(threads): probe_threads(threads, args.timeout) for threads in sorted(set(args.threads))
     }
     environment_probes = {
-        f"locale={locale}|tz={timezone}": probe_environment(
-            locale, timezone, args.timeout
-        )
+        f"locale={locale}|tz={timezone}": probe_environment(locale, timezone, args.timeout)
         for locale in args.locales
         for timezone in args.timezones
     }
@@ -393,9 +384,7 @@ def command_run(args: argparse.Namespace) -> int:
     ]
     axes = axis_effectiveness(environment_probes, args.locales, args.timezones)
     support = axis_support()
-    axis_failures = [
-        name for name, info in axes.items() if not info["applied"] and support[name]
-    ]
+    axis_failures = [name for name, info in axes.items() if not info["applied"] and support[name]]
 
     manifest = {
         "schema_version": SCHEMA_VERSION,
@@ -479,8 +468,7 @@ def manifest_errors(manifest: dict[str, Any], label: str) -> list[str]:
         errors.append(f"{label}: unsupported audit {manifest.get('audit')!r}")
     if manifest.get("schema_version") != SCHEMA_VERSION:
         errors.append(
-            f"{label}: schema_version={manifest.get('schema_version')!r}, "
-            f"expected {SCHEMA_VERSION}"
+            f"{label}: schema_version={manifest.get('schema_version')!r}, expected {SCHEMA_VERSION}"
         )
     runs = manifest.get("runs")
     if not isinstance(runs, list) or not runs:
@@ -488,9 +476,7 @@ def manifest_errors(manifest: dict[str, Any], label: str) -> list[str]:
         return errors
     for run in runs:
         if run.get("exit_code") != 0 or run.get("timed_out"):
-            errors.append(
-                f"{label}: variant {variant_key(run)} exited {run.get('exit_code')}"
-            )
+            errors.append(f"{label}: variant {variant_key(run)} exited {run.get('exit_code')}")
     return errors
 
 
@@ -502,16 +488,13 @@ def artifact_digests(run: dict[str, Any]) -> dict[str, str]:
     }
 
 
-def mismatch_details(
-    baseline: dict[str, Any], candidate: dict[str, Any]
-) -> dict[str, Any]:
+def mismatch_details(baseline: dict[str, Any], candidate: dict[str, Any]) -> dict[str, Any]:
     left = artifact_digests(baseline)
     right = artifact_digests(candidate)
     paths = sorted(set(left) | set(right))
     changed = [path for path in paths if left.get(path) != right.get(path)]
     return {
-        "stdout_mismatch": baseline.get("stdout_sha256")
-        != candidate.get("stdout_sha256"),
+        "stdout_mismatch": baseline.get("stdout_sha256") != candidate.get("stdout_sha256"),
         "artifacts_mismatch": bool(changed),
         "artifact_paths": changed,
     }
@@ -527,9 +510,7 @@ def render_report(report: dict[str, Any], out: str | None) -> None:
 def command_compare(args: argparse.Namespace) -> int:
     baseline = json.loads(Path(args.baseline).read_text(encoding="utf-8"))
     candidate = json.loads(Path(args.candidate).read_text(encoding="utf-8"))
-    errors = manifest_errors(baseline, "baseline") + manifest_errors(
-        candidate, "candidate"
-    )
+    errors = manifest_errors(baseline, "baseline") + manifest_errors(candidate, "candidate")
     if not errors and workload_identity(baseline) != workload_identity(candidate):
         errors.append("manifests describe different workloads or working directories")
     if errors:
@@ -552,18 +533,10 @@ def command_compare(args: argparse.Namespace) -> int:
         for error in errors:
             print(error, file=sys.stderr)
         return EXIT_USAGE
-    baseline_runs = {
-        variant_key(run): run for run in baseline["runs"]
-    }
-    candidate_runs = {
-        variant_key(run): run for run in candidate["runs"]
-    }
-    baseline_digests = {
-        key: comparison_digest(run) for key, run in baseline_runs.items()
-    }
-    candidate_digests = {
-        key: comparison_digest(run) for key, run in candidate_runs.items()
-    }
+    baseline_runs = {variant_key(run): run for run in baseline["runs"]}
+    candidate_runs = {variant_key(run): run for run in candidate["runs"]}
+    baseline_digests = {key: comparison_digest(run) for key, run in baseline_runs.items()}
+    candidate_digests = {key: comparison_digest(run) for key, run in candidate_runs.items()}
     shared = sorted(set(baseline_digests) & set(candidate_digests))
     mismatches = [
         {

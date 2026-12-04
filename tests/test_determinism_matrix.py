@@ -117,9 +117,7 @@ class DeterminismMatrixTests(unittest.TestCase):
                 encoding="utf-8",
             )
             lf = root / "lf.py"
-            lf.write_text(
-                "import sys\nsys.stdout.buffer.write(b'a\\nb\\n')\n", encoding="utf-8"
-            )
+            lf.write_text("import sys\nsys.stdout.buffer.write(b'a\\nb\\n')\n", encoding="utf-8")
             crlf_out = root / "crlf.json"
             lf_out = root / "lf.json"
             for workload, out in ((crlf, crlf_out), (lf, lf_out)):
@@ -130,9 +128,7 @@ class DeterminismMatrixTests(unittest.TestCase):
             crlf_run = load_manifest(crlf_out)["runs"][0]
             lf_run = load_manifest(lf_out)["runs"][0]
             self.assertEqual(crlf_run["stdout_sha256"], lf_run["stdout_sha256"])
-            self.assertNotEqual(
-                crlf_run["stdout_raw_sha256"], lf_run["stdout_raw_sha256"]
-            )
+            self.assertNotEqual(crlf_run["stdout_raw_sha256"], lf_run["stdout_raw_sha256"])
 
     def test_matrix_records_the_requested_thread_environment(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
@@ -226,9 +222,7 @@ class DeterminismMatrixTests(unittest.TestCase):
             self.assertEqual(completed.returncode, 0, completed.stderr)
             data = load_manifest(out)
             self.assertEqual(data["variants"]["locales"], ["inherit", "C"])
-            self.assertEqual(
-                data["variants"]["timezones"], ["UTC", "Europe/Istanbul"]
-            )
+            self.assertEqual(data["variants"]["timezones"], ["UTC", "Europe/Istanbul"])
             self.assertEqual(data["summary"]["run_count"], 4)
             self.assertIs(data["summary"]["identical"], False)
             runs = {(run["locale"], run["timezone"]): run for run in data["runs"]}
@@ -254,31 +248,19 @@ class DeterminismMatrixTests(unittest.TestCase):
         probes = {
             "locale=inherit|tz=UTC": probe("C.UTF-8", ["UTC", "UTC"], 0, 0),
             "locale=C|tz=UTC": probe("C", ["UTC", "UTC"], 0, 0),
-            "locale=inherit|tz=Europe/Istanbul": probe(
-                "C.UTF-8", ["+03", "+03"], -10800, -14400
-            ),
-            "locale=C|tz=Europe/Istanbul": probe(
-                "C", ["+03", "+03"], -10800, -14400
-            ),
+            "locale=inherit|tz=Europe/Istanbul": probe("C.UTF-8", ["+03", "+03"], -10800, -14400),
+            "locale=C|tz=Europe/Istanbul": probe("C", ["+03", "+03"], -10800, -14400),
         }
         engine = _engine()
-        axes = engine.axis_effectiveness(
-            probes, ["inherit", "C"], ["UTC", "Europe/Istanbul"]
-        )
-        self.assertEqual(
-            axes["locale"], {"requested": ["inherit", "C"], "applied": True}
-        )
+        axes = engine.axis_effectiveness(probes, ["inherit", "C"], ["UTC", "Europe/Istanbul"])
+        self.assertEqual(axes["locale"], {"requested": ["inherit", "C"], "applied": True})
         self.assertEqual(
             axes["timezone"],
             {"requested": ["UTC", "Europe/Istanbul"], "applied": True},
         )
 
-        inert_locale = {
-            key: {**value, "locale": "C"} for key, value in probes.items()
-        }
-        axes = engine.axis_effectiveness(
-            inert_locale, ["inherit", "C"], ["UTC", "Europe/Istanbul"]
-        )
+        inert_locale = {key: {**value, "locale": "C"} for key, value in probes.items()}
+        axes = engine.axis_effectiveness(inert_locale, ["inherit", "C"], ["UTC", "Europe/Istanbul"])
         self.assertIs(axes["locale"]["applied"], False)
         self.assertIn("note", axes["locale"])
         self.assertIs(axes["timezone"]["applied"], True)
@@ -379,9 +361,7 @@ class DeterminismMatrixTests(unittest.TestCase):
             self.assertEqual(exit_code, 4)
             data = load_manifest(root / "axes.json")
             self.assertIs(data["gate"]["passed"], False)
-            self.assertEqual(
-                data["gate"]["inert_axes"], ["locale", "timezone"]
-            )
+            self.assertEqual(data["gate"]["inert_axes"], ["locale", "timezone"])
 
     def test_compare_gate_detects_stdout_mismatch(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
@@ -470,12 +450,8 @@ class DeterminismMatrixTests(unittest.TestCase):
             self.assertEqual(second.returncode, 0, second.stderr)
             baseline_artifact = load_manifest(baseline)["runs"][0]["artifacts"][0]
             candidate_artifact = load_manifest(candidate)["runs"][0]["artifacts"][0]
-            self.assertNotEqual(
-                baseline_artifact["raw_sha256"], candidate_artifact["raw_sha256"]
-            )
-            self.assertEqual(
-                baseline_artifact["sha256"], candidate_artifact["sha256"]
-            )
+            self.assertNotEqual(baseline_artifact["raw_sha256"], candidate_artifact["raw_sha256"])
+            self.assertEqual(baseline_artifact["sha256"], candidate_artifact["sha256"])
             compared = run_engine("compare", baseline, candidate, "--gate")
             self.assertEqual(compared.returncode, 0, compared.stderr)
             self.assertIs(json.loads(compared.stdout)["identical"], True)
@@ -542,9 +518,7 @@ class DeterminismMatrixTests(unittest.TestCase):
             self.assertEqual(compared.returncode, 2)
             report = json.loads(compared.stdout)
             self.assertIs(report["comparable"], False)
-            self.assertTrue(
-                any("schema_version" in error for error in report["errors"])
-            )
+            self.assertTrue(any("schema_version" in error for error in report["errors"]))
 
     def test_compare_rejects_failed_runs(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:

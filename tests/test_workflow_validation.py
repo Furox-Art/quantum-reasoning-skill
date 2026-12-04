@@ -156,9 +156,7 @@ class StructureTests(unittest.TestCase):
     def test_duplicate_keys_are_reported(self):
         problems = self._validate(DUPLICATE_KEYS_WORKFLOW)
         self.assertTrue(problems, "the shipped defect must be reported")
-        self.assertTrue(
-            any("duplicate mapping key" in problem for problem in problems), problems
-        )
+        self.assertTrue(any("duplicate mapping key" in problem for problem in problems), problems)
 
     def test_step_with_both_run_and_uses_is_rejected(self):
         """A step doing both is invalid; keep the keys in a distinct block so the
@@ -290,9 +288,7 @@ class StructureTests(unittest.TestCase):
         text = VALID_WORKFLOW.replace("name: ci\n", "name: ci\nname: ci-again\n", 1)
         problems = self._validate(text)
         # The strict loader catches this first, which is the intended order.
-        self.assertTrue(
-            any("duplicate mapping key" in problem for problem in problems), problems
-        )
+        self.assertTrue(any("duplicate mapping key" in problem for problem in problems), problems)
 
 
 class RepositoryWorkflowTests(unittest.TestCase):
@@ -450,7 +446,7 @@ class PublishBehaviourTests(unittest.TestCase):
         prelude = (
             "#!/usr/bin/env bash\n"
             'GITHUB_OUTPUT="$(mktemp)"\n'
-            'export GITHUB_OUTPUT\n'
+            "export GITHUB_OUTPUT\n"
             f"export EVENT_NAME='{event}'\n"
             f"export REQUESTED_TOKEN='{requested}'\n"
             f"export NPM_TOKEN='{token}'\n"
@@ -481,9 +477,7 @@ class PublishBehaviourTests(unittest.TestCase):
         for line in lines[start:end]:
             if line.strip().startswith("requested="):
                 mode = line.strip()
-        annotations = "\n".join(
-            line for line in text.splitlines() if line.strip().startswith("::")
-        )
+        annotations = "\n".join(line for line in text.splitlines() if line.strip().startswith("::"))
         return proc.returncode, annotations or text, mode
 
     def test_push_trigger_resolves_to_oidc(self):
@@ -604,9 +598,7 @@ class PrereleaseHandlingTests(unittest.TestCase):
     """A prerelease must not become the stable GitHub/npm release."""
 
     def test_release_workflow_detects_and_marks_prereleases(self):
-        text = (ROOT / ".github" / "workflows" / "publish-release.yml").read_text(
-            encoding="utf-8"
-        )
+        text = (ROOT / ".github" / "workflows" / "publish-release.yml").read_text(encoding="utf-8")
         self.assertIn("conftest.is_prerelease", text)
         self.assertIn('echo "prerelease=$prerelease"', text)
         self.assertIn("--prerelease", text)

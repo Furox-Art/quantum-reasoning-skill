@@ -170,8 +170,7 @@ class ToolchainPinAgreementTests(unittest.TestCase):
         self.assertEqual(
             offenders,
             {},
-            "workflows install locked tools at versions the lock does not pin: "
-            f"{offenders}",
+            f"workflows install locked tools at versions the lock does not pin: {offenders}",
         )
 
     def test_pre_commit_ruff_revision_matches_the_locked_ruff(self):
@@ -192,9 +191,7 @@ class ToolchainPinAgreementTests(unittest.TestCase):
 
         problems = pre_commit_ruff_revision_problems(swapped)
         self.assertTrue(problems, "a swapped ruff-pre-commit SHA must be reported")
-        self.assertTrue(
-            any("pins ruff-pre-commit at" in problem for problem in problems), problems
-        )
+        self.assertTrue(any("pins ruff-pre-commit at" in problem for problem in problems), problems)
 
 
 if __name__ == "__main__":

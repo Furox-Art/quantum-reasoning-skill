@@ -157,10 +157,8 @@ def should_revive(
     return any(
         (
             current.evidence - previous.evidence >= thresholds.revive_evidence_delta,
-            current.verification - previous.verification
-            >= thresholds.revive_verification_delta,
-            previous.contradiction - current.contradiction
-            >= thresholds.revive_contradiction_drop,
+            current.verification - previous.verification >= thresholds.revive_verification_delta,
+            previous.contradiction - current.contradiction >= thresholds.revive_contradiction_drop,
         )
     )
 
@@ -198,9 +196,7 @@ def normalized_entropy(probabilities: Sequence[float]) -> float:
 def uncertainty_from_branches(branches: Sequence[Branch]) -> float:
     """Estimate uncertainty from the score distribution of surviving branches."""
     surviving = [
-        branch_score(branch.metrics)
-        for branch in branches
-        if branch.state != BranchState.REJECTED
+        branch_score(branch.metrics) for branch in branches if branch.state != BranchState.REJECTED
     ]
     return normalized_entropy(surviving)
 
