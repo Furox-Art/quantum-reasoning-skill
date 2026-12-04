@@ -218,7 +218,7 @@ the harness, **not evidence about reasoning performance**; see
 
 ## Tests, tooling and governance
 
-About **54% of the Python here is tests** — 7,632 of 14,006 lines across **32 test modules**,
+About **55% of the Python here is tests** — 7,688 of 14,062 lines across **32 test modules**,
 run with the standard library's `unittest` on Python 3.11–3.14 (Linux) and 3.12 (Windows, macOS).
 They cover the controller, the benchmark harness, import hardening, path boundaries,
 dependency-lock drift and release-gate polling; the documented benchmark command run as a
