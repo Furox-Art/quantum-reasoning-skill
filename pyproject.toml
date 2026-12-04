@@ -50,7 +50,7 @@ quantum-reasoning = "quantum_reasoning_skill.cli:main"
 # declares no runtime dependencies.
 dev = [
   "build==1.6.1",
-  "coverage==7.17.5",
+  "coverage==7.18.0",
   "mypy==2.4.1",
   "pyyaml==6.0.4",
   "ruff==0.17.6",
