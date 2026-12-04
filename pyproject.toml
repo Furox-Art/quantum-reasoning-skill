@@ -125,9 +125,14 @@ ignore = [
   "TRY003",  # long messages in `raise` improve CI diagnostics
 ]
 
-# The repository is not yet `ruff format` clean. Formatting is therefore
-# advisory only for now: the lint job below reports it without failing, and the
-# gate becomes blocking once the owning areas are formatted.
+# The repository is not yet `ruff format` clean: `tests/` and
+# `quantum_reasoning_skill/` are excluded here and are not format-checked at
+# all. What the lint job *does* check — `ruff format --check bin conftest.py` —
+# is a real blocking gate, not an advisory one: `continue-on-error` is forbidden
+# in these workflows (tests/test_workflow_validation.py asserts it never
+# appears), so a formatting regression in `bin/` or `conftest.py` fails CI.
+# Widen the gate by formatting the excluded areas and deleting them from the
+# list below.
 [tool.ruff.format]
 exclude = [
   "tests",

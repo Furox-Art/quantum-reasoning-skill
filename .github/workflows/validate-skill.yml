@@ -44,7 +44,7 @@ jobs:
       # This loader raises on duplicates, and also checks step structure and step
       # shell syntax so the same class of defect cannot reach main again.
       - name: Install PyYAML
-        run: python -m pip install --disable-pip-version-check "pyyaml==6.0.3"
+        run: python -m pip install --disable-pip-version-check "pyyaml==6.0.4"
 
       - name: Validate workflow files with a duplicate-rejecting loader
         run: python bin/check_workflows.py --verbose
@@ -315,7 +315,7 @@ jobs:
       # duplicate-rejecting loader, which is what proves the parser in
       # bin/check_workflows.py rejects what yaml.safe_load accepts.
       - name: Install PyYAML
-        run: python -m pip install --disable-pip-version-check "pyyaml==6.0.3"
+        run: python -m pip install --disable-pip-version-check "pyyaml==6.0.4"
 
       - name: Run behavioral tests without skips
         shell: bash
@@ -343,16 +343,16 @@ jobs:
           cache-dependency-path: pyproject.toml
 
       - name: Install ruff
-        run: python -m pip install --disable-pip-version-check "ruff==0.17.0"
+        run: python -m pip install --disable-pip-version-check "ruff==0.17.6"
 
       - name: Ruff lint
         run: ruff check --output-format=github .
 
-      - name: Ruff format check (advisory)
-        # `quantum_reasoning_skill/` (including `benchmark/` and `reference/`) and
-        # `tests/` are owned by other maintainers and are not yet formatted. This
-        # reports drift without blocking; it becomes blocking once those areas are
-        # formatted.
+      - name: Ruff format check
+        # Blocking for `bin/` and `conftest.py`: this step has no
+        # `continue-on-error`, so drift fails the job. `quantum_reasoning_skill/`
+        # (including `benchmark/` and `reference/`) and `tests/` are excluded in
+        # pyproject.toml and are not format-checked at all.
         run: ruff format --check bin conftest.py
 
   # ---------------------------------------------------------------------------
@@ -371,7 +371,7 @@ jobs:
           cache-dependency-path: pyproject.toml
 
       - name: Install mypy
-        run: python -m pip install --disable-pip-version-check "mypy==2.4.0"
+        run: python -m pip install --disable-pip-version-check "mypy==2.4.1"
 
       - name: Mypy strict
         run: mypy
@@ -392,7 +392,7 @@ jobs:
           cache-dependency-path: pyproject.toml
 
       - name: Install coverage
-        run: python -m pip install --disable-pip-version-check "coverage==7.16.2" "pyyaml==6.0.3"
+        run: python -m pip install --disable-pip-version-check "coverage==7.17.5" "pyyaml==6.0.4"
 
       - name: Enforce 100% statement and branch coverage with zero skips
         shell: bash
