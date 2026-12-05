@@ -2,6 +2,16 @@
 
 All notable changes to this project are documented here.
 
+## [1.2.3] - 2026-12-05
+
+### Changed
+
+- Maintenance release: version metadata only. `VERSION`, `pyproject.toml`,
+  `package.json`, `codemeta.json`, `CITATION.cff`, `SKILL.md` metadata.version,
+  the quickstart's three version lines, the README clone-channel row and the
+  `tests/test_cli.py` version pins all read `1.2.3`. No behaviour change and no
+  new public surface.
+
 ## [1.2.2] - 2026-11-08
 
 ### Fixed

@@ -22,7 +22,7 @@ computing** — "measurement" means letting evidence collapse a branch.
 [Channel versions](#channel-versions)):
 
 ```bash
-# 1. from a clone — nothing to install (current packaging: 1.2.2)
+# 1. from a clone — nothing to install (current packaging: 1.2.3)
 git clone https://github.com/Furox-Art/quantum-reasoning-skill.git
 cd quantum-reasoning-skill
 python docs/quickstart.py
@@ -58,7 +58,7 @@ Three channels ship `SKILL.md`, and all three are on **1.2.2**: a `git clone` of
 
 | channel | current version |
 | --- | --- |
-| `git clone` of `main` | `1.2.2` |
+| `git clone` of `main` | `1.2.3` |
 | PyPI | `1.2.2` |
 | npm | `1.2.2` |
 

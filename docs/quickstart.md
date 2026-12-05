@@ -34,7 +34,7 @@ Captured on Windows 11 / AMD64, CPython 3.12.10, on an **LF checkout** (no
 `0f32ce20ac81bf7ad07c9b883eab41efaa5ebb63` on `main`, so the commit is obtainable by
 anyone reading this repository.
 
-The block below follows the current `VERSION` (1.2.2). It was captured on a 1.2.0
+The block below follows the current `VERSION` (1.2.3). It was captured on a 1.2.0
 checkout, and the 1.2.2 release synced its three version lines to `VERSION`; the
 commit line still names the capture commit. Re-run `python docs/quickstart.py` to
 refresh it.
@@ -42,7 +42,7 @@ refresh it.
 **Provenance for the block below:**
 
 - Script: `docs/quickstart.py`
-- Skill version: `1.2.2` (from `VERSION`)
+- Skill version: `1.2.3` (from `VERSION`)
 - Skill commit: `0f32ce20ac81bf7ad07c9b883eab41efaa5ebb63`
 - Controller: `quantum_reasoning_skill/reference/branch_controller.py`, `DEFAULT_THRESHOLDS`
 - Benchmark inputs: `quantum_reasoning_skill/benchmark/cases.jsonl`, evaluated by
@@ -69,7 +69,7 @@ Quantum Reasoning Skill - quickstart verification
 
 [1/4] Checkout identity
     commit      : 0f32ce20ac81bf7ad07c9b883eab41efaa5ebb63
-    VERSION     : 1.2.2
+    VERSION     : 1.2.3
     SKILL.md    : 7430 bytes  sha256:38e23ee1a23ee254
     branch      : main
 
@@ -106,7 +106,7 @@ Quantum Reasoning Skill - quickstart verification
 Provenance for every number printed above
 --------------------------------------------------------------
     script      : docs/quickstart.py
-    skill ver   : 1.2.2   (VERSION)
+    skill ver   : 1.2.3   (VERSION)
     commit      : 0f32ce20ac81bf7ad07c9b883eab41efaa5ebb63
     platform    : Windows 11 (AMD64)
     python      : 3.12.10 (CPython)
