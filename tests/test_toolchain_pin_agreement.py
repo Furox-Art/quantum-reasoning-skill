@@ -28,6 +28,13 @@ PRE_COMMIT = ROOT / ".pre-commit-config.yaml"
 #: ``pip install ... "name==version" ...`` inside a workflow step.
 WORKFLOW_PIN = re.compile(r'"([A-Za-z0-9][A-Za-z0-9._-]*)==([0-9][^"\s]*)"')
 
+#: ``pip install ... -r <path>`` in a workflow step: the pin lives in a
+#: hash-pinned requirements file rather than on the command line.
+REQUIREMENTS_REF = re.compile(r"pip\s+install\b[^\n]*\s-r\s+(\S+)")
+
+#: A bare ``name==version`` requirement line inside such a file.
+REQUIREMENTS_PIN = re.compile(r"^([A-Za-z0-9][A-Za-z0-9._-]*)==([0-9][^\s\\]*)\s*\\?$", re.M)
+
 #: ``"name==version"`` in pyproject.toml's dev dependency group.
 PYPROJECT_PIN = re.compile(r'"([A-Za-z0-9][A-Za-z0-9._-]*)==([^"]+)"')
 
@@ -62,8 +69,17 @@ def workflow_pins() -> dict[str, set[str]]:
     """``{tool: {versions}}`` for every version-pinned pip install in CI."""
     found: dict[str, set[str]] = {}
     for path in sorted(WORKFLOWS.glob("*.yml")):
-        for name, version in WORKFLOW_PIN.findall(path.read_text(encoding="utf-8")):
+        text = path.read_text(encoding="utf-8")
+        for name, version in WORKFLOW_PIN.findall(text):
             found.setdefault(_normalise(name), set()).add(version)
+        # A hash-pinned install names its version inside a requirements file, so
+        # the guard has to read those files too or the pin becomes invisible.
+        for reference in REQUIREMENTS_REF.findall(text):
+            requirements = ROOT / reference
+            if not requirements.is_file():
+                continue
+            for name, version in REQUIREMENTS_PIN.findall(requirements.read_text(encoding="utf-8")):
+                found.setdefault(_normalise(name), set()).add(version)
     return found
 
 
