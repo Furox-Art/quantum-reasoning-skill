@@ -2,70 +2,6 @@
 
 All notable changes to this project are documented here.
 
-## [1.2.3] - 2026-12-05
-
-### Changed
-
-- Maintenance release: version metadata only. `VERSION`, `pyproject.toml`,
-  `package.json`, `codemeta.json`, `CITATION.cff`, `SKILL.md` metadata.version,
-  the quickstart's three version lines, the README clone-channel row and the
-  `tests/test_cli.py` version pins all read `1.2.3`. No behaviour change and no
-  new public surface.
-
-## [1.2.2] - 2026-11-08
-
-### Fixed
-
-- `SKILL.md` metadata.version was left at `1.2.0` by the 1.2.1 release commit; it
-  is a surface the publish guard reads, so the PyPI Release run failed in
-  `test_the_real_tree_is_in_lockstep_everywhere`. It now tracks `VERSION`.
-- The npm publish guard refuses to publish content that differs from the
-  version-bump commit, so this release ships the lockstep fix under its own
-  bump: `VERSION`, `pyproject.toml`, `package.json`, `codemeta.json`,
-  `CITATION.cff`, `SKILL.md` and the quickstart's three version lines all read
-  `1.2.2`.
-- Ruff: `bin/check_toolchain_pins.py` import block re-sorted (I001) and
-  `BranchState` now derives from `enum.StrEnum` (UP042), both surfaced by the
-  `py311` target-version bump.
-
-## [1.2.1] - 2026-11-07
-
-### Changed
-
-- Python 3.10 support dropped: `requires-python` is now `>=3.11`, the 3.10
-  classifier and the CI matrix entry are gone, and the ruff `target-version` and
-  mypy `python_version` follow (`py311` / `3.11`). No code change; the portfolio
-  is consolidating on a single support floor and 3.10 is out of upstream
-  support.
-- Version 1.2.1 in `VERSION`, `pyproject.toml`, `package.json`, `codemeta.json`,
-  `CITATION.cff` and the quickstart's three version lines. The
-  `skill_version` recorded in `scripts/determinism_workload.py` is deliberately
-  left at 1.2.0: it is a captured fixture from the 2026-10-27 run, not a live
-  version claim.
-
-## [1.2.0] - 2026-10-21
-
-### Packaging
-
-- The wheel keeps every shipped asset under the `quantum_reasoning_skill/` package
-  namespace: `SKILL.md`, `VERSION`, `reference/`, `benchmark/`, `docs/` and `examples/`
-  no longer appear as wheel-root directories that can shadow unrelated imports.
-- `reference/` and `benchmark/` also live at their canonical in-package locations in the
-  source tree. Their wheel force-includes are gone, so checkouts and installations expose
-  one import layout (`quantum_reasoning_skill.reference`, `quantum_reasoning_skill.benchmark`);
-  every command, import and documented path was updated, and no top-level compatibility
-  package is installed.
-- The console-script entry point is `quantum-reasoning = quantum_reasoning_skill.cli:main`.
-  The CLI module is part of the package, so importing `quantum_reasoning_skill.cli` works
-  from a checkout as well as from an installed wheel.
-
-### CLI
-
-- `quantum_reasoning_skill.cli` exposes `main`. Flags are unchanged: `--skill-file PATH`,
-  `--validate`, `--json`, `--quiet` and `--help`.
-- The module still reads the shipped `SKILL.md`; no new runtime dependency is added.
-- `tests/test_cli.py` covers the CLI's contract, output modes and exit codes at 100%
-  statement and branch coverage.
 
 ## [Unreleased]
 
@@ -168,17 +104,19 @@ Measured against the live registry, not inferred:
 | `1.2.1` | PyPI | **yes** — PEP 740 per-file provenance (never published to npm) |
 | `1.2.2` | npm | **yes** — `slsa.dev/provenance/v1` + `npm/attestation/publish/v0.1` |
 | `1.2.2` | PyPI | **yes** — PEP 740 per-file provenance |
+| `1.2.3` | npm | **yes** — `slsa.dev/provenance/v1` + `npm/attestation/publish/v0.1` |
+| `1.2.3` | PyPI | **yes** — PEP 740 per-file provenance |
 
 `1.1.1` was published to npm through the `NPM_TOKEN` opt-in path, so npm never
 attempted an attestation. npm attestations are bound to a publish event and cannot be
 backfilled, so the gap is permanent for that version. The PyPI upload is a separate
 record: it used Trusted Publishing and carries PEP 740 per-file provenance, as every
-PyPI release from `1.1.0` through `1.2.2` does.
+PyPI release from `1.1.0` through `1.2.3` does.
 
 Consequence for verification: `npm install quantum-reasoning-skill@1.1.1` gives
 you a byte-identical, contract-passing package with no npm provenance record.
-Anyone who needs to verify *how* a build was produced should use `1.2.2`, which
-carries a real attestation on both npm and PyPI. Do not treat the absence of an
+Anyone who needs to verify *how* a build was produced should use `1.2.3` (or
+`1.2.2`), which carries a real attestation on both npm and PyPI. Do not treat the absence of an
 npm attestation on `1.1.1` as evidence of tampering, and do not treat it as
 evidence of integrity either.
 
@@ -281,6 +219,72 @@ artifact changes, only filters, documents and tests.
   tolerance, and `docs/MEASUREMENT.md` cannot drift from the constant.
 - Verified against the remaining audit findings: this repository has no
   expression/verdict grader and no session lookup to harden, and every float
+
+## [1.2.3] - 2026-12-05
+
+### Changed
+
+- Maintenance release: version metadata only. `VERSION`, `pyproject.toml`,
+  `package.json`, `codemeta.json`, `CITATION.cff`, `SKILL.md` metadata.version,
+  the quickstart's three version lines, the README clone-channel row and the
+  `tests/test_cli.py` version pins all read `1.2.3`. No behaviour change and no
+  new public surface.
+
+## [1.2.2] - 2026-11-08
+
+### Fixed
+
+- `SKILL.md` metadata.version was left at `1.2.0` by the 1.2.1 release commit; it
+  is a surface the publish guard reads, so the PyPI Release run failed in
+  `test_the_real_tree_is_in_lockstep_everywhere`. It now tracks `VERSION`.
+- The npm publish guard refuses to publish content that differs from the
+  version-bump commit, so this release ships the lockstep fix under its own
+  bump: `VERSION`, `pyproject.toml`, `package.json`, `codemeta.json`,
+  `CITATION.cff`, `SKILL.md` and the quickstart's three version lines all read
+  `1.2.2`.
+- Ruff: `bin/check_toolchain_pins.py` import block re-sorted (I001) and
+  `BranchState` now derives from `enum.StrEnum` (UP042), both surfaced by the
+  `py311` target-version bump.
+
+## [1.2.1] - 2026-11-07
+
+### Changed
+
+- Python 3.10 support dropped: `requires-python` is now `>=3.11`, the 3.10
+  classifier and the CI matrix entry are gone, and the ruff `target-version` and
+  mypy `python_version` follow (`py311` / `3.11`). No code change; the portfolio
+  is consolidating on a single support floor and 3.10 is out of upstream
+  support.
+- Version 1.2.1 in `VERSION`, `pyproject.toml`, `package.json`, `codemeta.json`,
+  `CITATION.cff` and the quickstart's three version lines. The
+  `skill_version` recorded in `scripts/determinism_workload.py` is deliberately
+  left at 1.2.0: it is a captured fixture from the 2026-10-27 run, not a live
+  version claim.
+
+## [1.2.0] - 2026-10-21
+
+### Packaging
+
+- The wheel keeps every shipped asset under the `quantum_reasoning_skill/` package
+  namespace: `SKILL.md`, `VERSION`, `reference/`, `benchmark/`, `docs/` and `examples/`
+  no longer appear as wheel-root directories that can shadow unrelated imports.
+- `reference/` and `benchmark/` also live at their canonical in-package locations in the
+  source tree. Their wheel force-includes are gone, so checkouts and installations expose
+  one import layout (`quantum_reasoning_skill.reference`, `quantum_reasoning_skill.benchmark`);
+  every command, import and documented path was updated, and no top-level compatibility
+  package is installed.
+- The console-script entry point is `quantum-reasoning = quantum_reasoning_skill.cli:main`.
+  The CLI module is part of the package, so importing `quantum_reasoning_skill.cli` works
+  from a checkout as well as from an installed wheel.
+
+### CLI
+
+- `quantum_reasoning_skill.cli` exposes `main`. Flags are unchanged: `--skill-file PATH`,
+  `--validate`, `--json`, `--quiet` and `--help`.
+- The module still reads the shipped `SKILL.md`; no new runtime dependency is added.
+- `tests/test_cli.py` covers the CLI's contract, output modes and exit codes at 100%
+  statement and branch coverage.
+
   comparison site already goes through the shared tolerance helper.
 
 ## [1.1.5] - 2026-10-13

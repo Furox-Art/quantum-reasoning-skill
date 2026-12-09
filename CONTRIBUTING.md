@@ -67,8 +67,8 @@ together.
 
 ### Release version
 
-One release version is shared by `VERSION`, `pyproject.toml`, `package.json`, `CITATION.cff` and
-`CHANGELOG.md`. Bump `VERSION`, then let the lockstep check (`conftest.version_lockstep_failures()`,
+One release version is shared by `VERSION`, `pyproject.toml`, `package.json`, `CITATION.cff`,
+`codemeta.json`, the `SKILL.md` front matter and `CHANGELOG.md`. Bump `VERSION`, then let the lockstep check (`conftest.version_lockstep_failures()`,
 run by the `repository contract` job) carry the rest; do not hand-edit one file in isolation.
 Read the authoritative value from `VERSION`, not from a README badge.
 
@@ -89,7 +89,7 @@ back. Changes must preserve that.
   `ReasoningSession` class that never existed; asserting it made the release gate
   unsatisfiable.
 - Bump `VERSION` and let the lockstep check carry `pyproject.toml`, `package.json`,
-  `CITATION.cff` and `CHANGELOG.md` with it. Do not hand-edit one version in isolation.
+  `CITATION.cff`, `codemeta.json`, the `SKILL.md` metadata and `CHANGELOG.md` with it. Do not hand-edit one version in isolation.
 - Keep `docs/MEASUREMENT.md` in sync with `WEIGHTS` and `DEFAULT_THRESHOLDS` in
   `quantum_reasoning_skill/reference/branch_controller.py`. They are transcribed from each other.
 - Link only to files that exist, and prefer relative links inside this repository.

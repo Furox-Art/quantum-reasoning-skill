@@ -170,6 +170,8 @@ class ChannelVersionClaimTests(unittest.TestCase):
     """
 
     CLONE_ROW = re.compile(r"\|\s*`git clone` of `main`\s*\|\s*`(\d+\.\d+\.\d+)`\s*\|")
+    PYPI_ROW = re.compile(r"\|\s*PyPI\s*\|\s*`(\d+\.\d+\.\d+)`\s*\|")
+    NPM_ROW = re.compile(r"\|\s*npm\s*\|\s*`(\d+\.\d+\.\d+)`\s*\|")
     PACKAGING_COMMENT = re.compile(r"current packaging: (\d+\.\d+\.\d+)")
 
     def setUp(self):
@@ -193,6 +195,16 @@ class ChannelVersionClaimTests(unittest.TestCase):
             self.version,
             "the README quick start's 'current packaging' comment must equal VERSION",
         )
+
+    def test_the_registry_channel_rows_match_version(self):
+        for pattern, channel in ((self.PYPI_ROW, "PyPI"), (self.NPM_ROW, "npm")):
+            match = pattern.search(self.text)
+            self.assertIsNotNone(match, f"README.md no longer states the {channel} channel version")
+            self.assertEqual(
+                match.group(1),
+                self.version,
+                f"the README {channel} row must equal VERSION",
+            )
 
 
 class ConstraintsEntryCountTests(unittest.TestCase):

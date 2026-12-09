@@ -12,7 +12,7 @@ and only settles when one is genuinely better supported. The branch bookkeeping 
 explicit rather than hidden, so a host can measure it.
 
 It is a **metaphor, not quantum computing.** It runs on ordinary models and ordinary
-hardware; see [the README](../README.md#why).
+hardware; see [the README](../README.md).
 
 ## Step 1 — verify what you installed
 
@@ -36,7 +36,7 @@ npm i quantum-reasoning-skill
 npx quantum-reasoning --validate  # npm CLI
 ```
 
-All three channels — npm, PyPI and a clone of `main` — serve **1.2.2**. An
+All three channels — npm, PyPI and a clone of `main` — serve **1.2.3**. An
 earlier npm publish attempt failed with an `E404` response to the `PUT` request
 (a publisher/credential configuration issue); the version was published after
 that was resolved.

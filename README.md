@@ -27,16 +27,17 @@ git clone https://github.com/Furox-Art/quantum-reasoning-skill.git
 cd quantum-reasoning-skill
 python docs/quickstart.py
 
-# 2. from PyPI — SKILL.md ships inside the 1.2.2 wheel
+# 2. from PyPI — SKILL.md ships inside the 1.2.3 wheel
 pip install quantum-reasoning-skill
 quantum-reasoning --validate
 
-# 3. from npm — all three channels are on 1.2.2
+# 3. from npm — all three channels are on 1.2.3
 npm i quantum-reasoning-skill
 npx quantum-reasoning --validate
 ```
 
 Copy `SKILL.md` into your host's skill directory, keeping the YAML front matter.
+Requires Python 3.11 or newer and, for the npm wrapper, Node.js 20 or newer.
 [`docs/getting-started.md`](docs/getting-started.md) walks the install; prompt shapes are in
 [`examples/usage.md`](examples/usage.md), host integration shapes in
 [`examples/host-integration.md`](examples/host-integration.md), and required host
@@ -51,7 +52,7 @@ drifts.
 
 ## Distribution and the surface it exposes
 
-Three channels ship `SKILL.md`, and all three are on **1.2.2**: a `git clone` of
+Three channels ship `SKILL.md`, and all three are on **1.2.3**: a `git clone` of
 `main`, the PyPI wheel and the npm tarball.
 
 ### Channel versions
@@ -59,21 +60,21 @@ Three channels ship `SKILL.md`, and all three are on **1.2.2**: a `git clone` of
 | channel | current version |
 | --- | --- |
 | `git clone` of `main` | `1.2.3` |
-| PyPI | `1.2.2` |
-| npm | `1.2.2` |
+| PyPI | `1.2.3` |
+| npm | `1.2.3` |
 
 An earlier attempt to publish npm `1.2.0` failed with an `E404` response to the
 `PUT` request (publish workflow run `39672649928`), a publisher/credential
 configuration issue rather than a packaging failure. That is resolved: npm
-serves `1.2.2`, its `latest` tag points at it, and the tarball carries the
-1.2.2 content. npm skipped `1.2.1`: that release commit left `SKILL.md`'s
+serves `1.2.3`, its `latest` tag points at it, and the tarball carries the
+1.2.3 content. npm skipped `1.2.1`: that release commit left `SKILL.md`'s
 version behind, the publish guard refused, and `1.2.2` shipped the lockstep
 fix (see [CHANGELOG.md](CHANGELOG.md)); PyPI did serve `1.2.1`.
 
-The PyPI wheel (1.2.2 packaging: `SKILL.md`, `VERSION`, `reference/`,
+The PyPI wheel (1.2.3 packaging: `SKILL.md`, `VERSION`, `reference/`,
 `benchmark/`, `docs/` and `examples/` ship under the
 `quantum_reasoning_skill/` package namespace, plus a `quantum-reasoning` console
-script backed by `quantum_reasoning_skill.cli`); and the npm tarball (1.2.2:
+script backed by `quantum_reasoning_skill.cli`); and the npm tarball (1.2.3:
 `SKILL.md`, `VERSION`, `index.js`, `package.json`, `LICENSE` and `README.md`;
 the `quantum-reasoning` bin is declared in `package.json` and points at
 `index.js`). Both packaged artifacts are verified against the
@@ -93,6 +94,7 @@ Only some published versions carry a build attestation, so check before relying 
 | `1.1.2`–`1.1.5` (npm and PyPI) | **no** — token publish path | yes — PEP 740 per-file provenance |
 | `1.2.0` (npm and PyPI) | yes — SLSA provenance and npm publish attestation, Sigstore | yes — PEP 740 per-file provenance |
 | `1.2.2` (npm and PyPI) | yes — SLSA provenance and npm publish attestation, Sigstore | yes — PEP 740 per-file provenance |
+| `1.2.3` (npm and PyPI) | yes — SLSA provenance and npm publish attestation, Sigstore | yes — PEP 740 per-file provenance |
 
 Version `1.1.1` was published through the long-lived-token path on npm and has no attestation.
 That path cannot produce a Sigstore record. npm attestations are bound to a publish
@@ -101,9 +103,9 @@ this is permanent for that version. The npm package itself is unchanged and pass
 release contract as every other version; only the npm provenance *record* is missing. The npm
 releases `1.1.2`, `1.1.3`, `1.1.4` and `1.1.5` have no attestation either. `1.2.1` reached
 PyPI only, with PEP 740 per-file provenance; it was never published to npm. Every PyPI release
-from `1.1.0` through `1.2.2` carries PEP 740 per-file provenance.
+from `1.1.0` through `1.2.3` carries PEP 740 per-file provenance.
 
-If you need to verify how a build was produced, use `1.2.2`: it is attested on
+If you need to verify how a build was produced, use `1.2.3` (or `1.2.2`): it is attested on
 both channels, as are `1.2.0` and `1.1.0` on npm and PyPI. To check an attestation
 yourself:
 
@@ -131,12 +133,20 @@ CLIs plus a library:
 | `quantum-reasoning` — **Python** console script; implementation `quantum_reasoning_skill.cli` (checkout launcher: [`bin/quantum-reasoning`](bin/quantum-reasoning)) | `--skill-file PATH`, `--validate`, `--json`, `--quiet`, `--help` |
 | `npx quantum-reasoning` — **npm** CLI ([`index.js`](index.js)) | `--validate`, `--json`, `--path`, `--help` |
 | `quantum_reasoning_skill.reference.branch_controller` — Python library | importable; see [Reference controller](#reference-controller) |
-| `quantum_reasoning_skill.SKILL.md`, `.VERSION` | the shipped asset, as package data |
+| `quantum_reasoning_skill/SKILL.md`, `quantum_reasoning_skill/VERSION` | the shipped asset, as package data |
 
 `--path` is npm-only; `--skill-file` and `--quiet` are Python-only. An unsupported flag exits
 `2`.
 
 ## Release contract
+
+Publishing runs through four workflows: `publish-release.yml` creates the tagged
+GitHub Release, `pypi-release.yml` publishes the wheel/sdist to PyPI and
+`npm-publish.yml` publishes the tarball to npm — both through OIDC trusted
+publishing by default (tokens only via explicit `workflow_dispatch` opt-in;
+npm publishes with `--provenance` and the `latest`/`next` dist-tags) — and
+`sign-release.yml` attaches a cosign-signed source archive (`.sigstore`
+bundle) to the GitHub Release.
 
 [`bin/check_release_contract.py`](bin/check_release_contract.py) is the gate CI runs before
 any release. It asserts that `SKILL.md` resolves inside the installed wheel, that the
@@ -218,7 +228,7 @@ the harness, **not evidence about reasoning performance**; see
 
 ## Tests, tooling and governance
 
-About **56% of the Python here is tests** — 7,942 of 14,293 lines across **32 test modules**,
+About **56% of the Python here is tests** — 7,954 of 14,305 lines across **32 test modules**,
 run with the standard library's `unittest` on Python 3.11–3.14 (Linux) and 3.12 (Windows, macOS).
 They cover the controller, the benchmark harness, import hardening, path boundaries,
 dependency-lock drift and release-gate polling; the documented benchmark command run as a

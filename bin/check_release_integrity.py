@@ -35,7 +35,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 
 #: npm versions the registry reports as carrying an attestation.
-KNOWN_ATTESTED_NPM = frozenset({"1.1.0", "1.2.0", "1.2.2"})
+KNOWN_ATTESTED_NPM = frozenset({"1.1.0", "1.2.0", "1.2.2", "1.2.3"})
 
 #: npm versions the registry reports as having no attestation. Every 1.1.x
 #: release from 1.1.1 onwards was published through the token path, so none of
@@ -50,7 +50,7 @@ KNOWN_UNATTESTED_NPM = frozenset({"1.0.0", "1.1.1", "1.1.2", "1.1.3", "1.1.4", "
 #: status happens to be recorded below. CI passes the live registry set as well,
 #: so this remains the offline default.
 RELEASED_NPM_VERSIONS = frozenset(
-    {"1.0.0", "1.1.0", "1.1.1", "1.1.2", "1.1.3", "1.1.4", "1.1.5", "1.2.0", "1.2.2"}
+    {"1.0.0", "1.1.0", "1.1.1", "1.1.2", "1.1.3", "1.1.4", "1.1.5", "1.2.0", "1.2.2", "1.2.3"}
 )
 
 #: A release-version token.
