@@ -51,6 +51,7 @@ PACKAGED_CASES = Path(__file__).resolve().parent / "cases.jsonl"
 #: caller can tell "your results file is not there yet" from a validation
 #: failure or a crash.
 EXIT_MISSING_INPUT = 2
+EXIT_USER_ERROR = 2
 
 #: Printed with :class:`MissingInputError` so the operator knows what to create.
 MISSING_INPUT_HINT = (
@@ -119,6 +120,15 @@ def resolve_input(path: Path, *, cases_dir: Path | None, what: str) -> Path:
     return require_within(target.parent, target, what=what)
 
 
+def _unique_pairs(pairs: list[tuple[str, Any]]) -> dict[str, Any]:
+    values: dict[str, Any] = {}
+    for key, value in pairs:
+        if key in values:
+            raise ValueError(f"duplicate JSON key: {key!r}")
+        values[key] = value
+    return values
+
+
 def read_jsonl(
     path: Path, *, base: Path | None = None, max_bytes: int = DEFAULT_MAX_BYTES
 ) -> list[dict[str, Any]]:
@@ -137,7 +147,7 @@ def read_jsonl(
         if not line:
             continue
         try:
-            value = json.loads(line)
+            value = json.loads(line, object_pairs_hook=_unique_pairs)
         except json.JSONDecodeError as exc:
             raise ValueError(f"{resolved}:{line_number}: invalid JSON: {exc}") from exc
         if not isinstance(value, dict):
@@ -156,8 +166,21 @@ def validate_case(case: dict[str, Any]) -> None:
     for field in ("id", "domain", "prompt", "accepted_answers"):
         if field not in case:
             raise ValueError(f"case missing required field: {field}")
+    case_id = case["id"]
+    if isinstance(case_id, bool) or not isinstance(case_id, (str, int)):
+        raise ValueError(f"case id must be a string or integer, got {case_id!r}")
+    if isinstance(case_id, str) and not case_id.strip():
+        raise ValueError("case id must be non-empty")
+    for field in ("domain", "prompt"):
+        value = case[field]
+        if not isinstance(value, str) or not value.strip():
+            raise ValueError(f"case {case_id!r}: {field} must be a non-empty string")
     if not isinstance(case["accepted_answers"], list) or not case["accepted_answers"]:
-        raise ValueError(f"case {case['id']!r}: accepted_answers must be a non-empty list")
+        raise ValueError(f"case {case_id!r}: accepted_answers must be a non-empty list")
+    for accepted in case["accepted_answers"]:
+        if not isinstance(accepted, str) or not normalize_answer(accepted):
+            raise ValueError(
+                f"case {case_id!r}: accepted_answers must be non-empty strings")
 
 
 def require_finite(value: Any, label: str) -> None:
@@ -186,6 +209,10 @@ def validate_result(result: dict[str, Any]) -> None:
             f"result {result.get('case_id', '<unknown>')!r} missing fields: "
             + ", ".join(sorted(missing))
         )
+    if isinstance(result.get("case_id"), bool) or not isinstance(
+            result.get("case_id"), (str, int)):
+        raise ValueError(
+            f"result case_id must be a string or integer, got {result.get('case_id')!r}")
     for field in ("tokens", "tool_calls", "latency_ms"):
         value = result[field]
         if not isinstance(value, (int, float)) or isinstance(value, bool) or value < 0:
@@ -243,20 +270,20 @@ def summarize(cases: list[dict[str, Any]], results: list[dict[str, Any]]) -> dic
     for result in results:
         validate_result(result)
 
-    case_by_id = {str(case["id"]): case for case in cases}
+    case_by_id = {case["id"]: case for case in cases}
     if len(case_by_id) != len(cases):
         raise ValueError("case ids must be unique")
 
-    result_by_id: dict[str, dict[str, Any]] = {}
+    result_by_id: dict[Any, dict[str, Any]] = {}
     for result in results:
-        case_id = str(result["case_id"])
+        case_id = result["case_id"]
         if case_id in result_by_id:
             raise ValueError(f"duplicate result for case_id {case_id!r}")
         if case_id not in case_by_id:
             raise ValueError(f"result references unknown case_id {case_id!r}")
         result_by_id[case_id] = result
 
-    missing_cases = sorted(set(case_by_id) - set(result_by_id))
+    missing_cases = sorted(set(case_by_id) - set(result_by_id), key=repr)
     evaluated = []
     for case_id, result in result_by_id.items():
         case = case_by_id[case_id]
@@ -312,13 +339,21 @@ def summarize(cases: list[dict[str, Any]], results: list[dict[str, Any]]) -> dic
 def percent_change(new: float | None, old: float | None) -> float | None:
     if new is None or old is None or old == 0:
         return None
-    return ((new - old) / old) * 100.0
+    require_finite(new, "percent_change new")
+    require_finite(old, "percent_change old")
+    change = ((new - old) / old) * 100.0
+    require_finite(change, "percent_change")
+    return change
 
 
 def absolute_change(new: float | None, old: float | None) -> float | None:
     if new is None or old is None:
         return None
-    return new - old
+    require_finite(new, "absolute_change new")
+    require_finite(old, "absolute_change old")
+    change = new - old
+    require_finite(change, "absolute_change")
+    return change
 
 
 def compare(baseline: dict[str, Any], skill: dict[str, Any]) -> dict[str, Any]:
@@ -415,11 +450,15 @@ def main(argv: list[str] | None = None) -> int:
     rendered = json.dumps(payload, indent=2, sort_keys=True)
     print(rendered)
     if args.output:
-        output = args.output
-        anchor = args.cases_dir if args.cases_dir is not None else Path.cwd()
-        resolved_output = require_within(anchor, output, what="--output")
-        resolved_output.parent.mkdir(parents=True, exist_ok=True)
-        resolved_output.write_text(rendered + "\n", encoding="utf-8")
+        try:
+            output = args.output
+            anchor = args.cases_dir if args.cases_dir is not None else Path.cwd()
+            resolved_output = require_within(anchor, output, what="--output")
+            resolved_output.parent.mkdir(parents=True, exist_ok=True)
+            resolved_output.write_text(rendered + "\n", encoding="utf-8")
+        except (OSError, ValueError) as exc:
+            print(f"error: cannot write --output {args.output}: {exc}", file=sys.stderr)
+            return EXIT_USER_ERROR
     return 0
 
 

@@ -17,6 +17,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import re
 from datetime import date
 from pathlib import Path
 
@@ -95,7 +96,8 @@ def validate_metadata(meta: object) -> None:
     for key in ("provider", "model", "skill_version"):
         if not isinstance(meta[key], str) or not meta[key].strip():
             raise ValueError(f"metadata.{key} must be a non-empty string")
-    if not isinstance(meta["run_date"], str):
+    if not isinstance(meta["run_date"], str) or re.fullmatch(
+            r"\d{4}-\d{2}-\d{2}", meta["run_date"]) is None:
         raise ValueError("metadata.run_date must be YYYY-MM-DD")
     try:
         date.fromisoformat(meta["run_date"])

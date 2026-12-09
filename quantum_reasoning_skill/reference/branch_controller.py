@@ -10,7 +10,8 @@ They are meant to be calibrated with benchmark evidence.
 
 from __future__ import annotations
 
-from dataclasses import dataclass, replace
+import numbers
+from dataclasses import dataclass, fields, replace
 from enum import StrEnum
 from math import isfinite, log2
 from typing import Iterable, Sequence
@@ -36,7 +37,13 @@ class BranchMetrics:
 
     def validate(self) -> None:
         for name, value in self.__dict__.items():
-            if not 0.0 <= value <= 1.0:
+            if isinstance(value, bool) or not isinstance(value, (int, float)):
+                raise TypeError(f"{name} must be a finite number in [0, 1], got {value!r}")
+            try:
+                finite = isfinite(value)
+            except OverflowError:
+                finite = False
+            if not finite or not 0.0 <= value <= 1.0:
                 raise ValueError(f"{name} must be in [0, 1], got {value!r}")
 
 
@@ -60,6 +67,18 @@ class Thresholds:
     revive_evidence_delta: float = 0.15
     revive_verification_delta: float = 0.25
     revive_contradiction_drop: float = 0.20
+
+    def __post_init__(self) -> None:
+        for thresh_field in fields(self):
+            value = getattr(self, thresh_field.name)
+            if isinstance(value, bool) or not isinstance(value, numbers.Real):
+                raise TypeError(f"threshold {thresh_field.name} must be a finite number")
+            try:
+                finite = isfinite(value)
+            except OverflowError:
+                finite = False
+            if not finite:
+                raise ValueError(f"threshold {thresh_field.name} must be finite")
 
 
 DEFAULT_THRESHOLDS = Thresholds()
@@ -266,10 +285,15 @@ def diversity_ratio(
     Similarity values must be in [0, 1]. A pair at or above the duplicate threshold
     is treated as correlated/redundant for this diagnostic.
     """
+    if (
+        isinstance(duplicate_threshold, bool)
+        or not isinstance(duplicate_threshold, numbers.Real)
+        or not isfinite(duplicate_threshold)
+        or not 0.0 <= duplicate_threshold <= 1.0
+    ):
+        raise ValueError("duplicate_threshold must be in [0, 1]")
     if not pairwise_similarities:
         return 1.0
-    if not 0.0 <= duplicate_threshold <= 1.0:
-        raise ValueError("duplicate_threshold must be in [0, 1]")
     for value in pairwise_similarities:
         if not 0.0 <= value <= 1.0:
             raise ValueError("similarity values must be in [0, 1]")

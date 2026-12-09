@@ -57,7 +57,7 @@ def package_version() -> str | None:
     for candidate in _candidate_version_paths():
         try:
             value = candidate.read_text(encoding="utf-8").strip()
-        except OSError:
+        except (OSError, UnicodeDecodeError):
             continue
         if value:
             return value.removeprefix("v")
@@ -70,7 +70,7 @@ def parse_front_matter(text: str) -> tuple[dict[str, str], int]:
     Deliberately dependency-free: only ``key: value`` pairs are supported, which
     is what the skill contract actually uses.
     """
-    lines = text.splitlines()
+    lines = text.removeprefix("\ufeff").splitlines()
     if not lines or lines[0].strip() != "---":
         raise ValueError("SKILL.md must start with a `---` front matter fence")
     try:
@@ -82,7 +82,10 @@ def parse_front_matter(text: str) -> tuple[dict[str, str], int]:
         if ":" not in line or line.lstrip().startswith("#"):
             continue
         key, _, value = line.partition(":")
-        fields[key.strip()] = value.strip().strip('"').strip("'")
+        key = key.strip()
+        if key in fields:
+            raise ValueError(f"duplicate front matter key: {key!r}")
+        fields[key] = value.strip().strip('"').strip("'")
     return fields, end
 
 
@@ -140,7 +143,7 @@ def main(argv: list[str] | None = None) -> int:
         return 2
 
     try:
-        report = validate_skill_text(skill_file.read_text(encoding="utf-8"))
+        report = validate_skill_text(skill_file.read_text(encoding="utf-8-sig"))
     except (OSError, UnicodeDecodeError) as exc:
         print(f"error: cannot read {skill_file}: {exc}", file=sys.stderr)
         return 2

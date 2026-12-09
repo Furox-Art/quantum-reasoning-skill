@@ -79,6 +79,10 @@ def generate_synthetic_pairs(
     systematically over- or under-confident so the diagnostic has a known defect
     to detect.
     """
+    if isinstance(samples, bool) or not isinstance(samples, int):
+        raise TypeError(f"samples must be an integer, got {samples!r}")
+    if isinstance(seed, bool) or not isinstance(seed, int):
+        raise TypeError(f"seed must be an integer, got {seed!r}")
     if samples < 1:
         raise ValueError(f"samples must be at least 1, got {samples}")
     if not math.isfinite(miscalibration) or abs(miscalibration) > 1.0:
@@ -108,7 +112,11 @@ def _validate_pair(pair: Any, index: int) -> tuple[float, int]:
     score, outcome = pair
     if isinstance(score, bool) or not isinstance(score, (int, float)):
         raise TypeError(f"pair {index}: score must be a number, got {score!r}")
-    if not math.isfinite(score) or not 0.0 <= score <= 1.0:
+    try:
+        finite = math.isfinite(score)
+    except OverflowError:
+        finite = False
+    if not finite or not 0.0 <= score <= 1.0:
         raise ValueError(f"pair {index}: score must be finite and in [0, 1], got {score!r}")
     if isinstance(outcome, bool) or not isinstance(outcome, int):
         raise TypeError(f"pair {index}: outcome must be an integer, got {outcome!r}")
@@ -128,6 +136,8 @@ def reliability_diagnostic(
     score and outcome rate) and Brier score. Inputs are validated fail-closed:
     an invalid pair raises :class:`ValueError` instead of being silently binned.
     """
+    if isinstance(bins, bool) or not isinstance(bins, int):
+        raise TypeError(f"bins must be an integer, got {bins!r}")
     if bins < 1:
         raise ValueError(f"bins must be at least 1, got {bins}")
     if not pairs:
