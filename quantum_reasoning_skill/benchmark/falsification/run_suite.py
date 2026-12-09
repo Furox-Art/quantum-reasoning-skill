@@ -37,6 +37,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import math
 import sys
 import time
 from bisect import bisect_left
@@ -120,6 +121,13 @@ def _softmax_scores(scores: dict[str, float], temperature: float = 0.15) -> dict
     score so that a run's stated confidence tracks its evidence, which is what
     makes Brier-score calibration meaningful for this benchmark.
     """
+    if (
+        isinstance(temperature, bool)
+        or not isinstance(temperature, (int, float))
+        or not math.isfinite(temperature)
+        or temperature <= 0
+    ):
+        raise ValueError("temperature must be positive and finite")
     ids = sorted(scores)
     if not ids:
         return {}
@@ -134,7 +142,13 @@ def _softmax_scores(scores: dict[str, float], temperature: float = 0.15) -> dict
 
 
 def _metrics_from_snapshot(snapshot: dict[str, dict[str, float]]) -> dict[str, Any]:
-    return {branch_id: BC.BranchMetrics(**values) for branch_id, values in snapshot.items()}
+    converted: dict[str, Any] = {}
+    for branch_id, values in snapshot.items():
+        try:
+            converted[branch_id] = BC.BranchMetrics(**values)
+        except (TypeError, ValueError) as exc:
+            raise ValueError(f"invalid metrics for branch {branch_id!r}: {exc}") from exc
+    return converted
 
 
 def _falsification_step(scenario: Scenario) -> int | None:
@@ -150,11 +164,14 @@ def _falsification_step(scenario: Scenario) -> int | None:
         return None
     for step in scenario.steps:
         metrics = step.metrics.get(scenario.decoy_branch)
-        if (
-            metrics is not None
-            and metrics["contradiction"] >= BC.DEFAULT_THRESHOLDS.reject_contradiction
-        ):
-            return step.step
+        if metrics is not None:
+            if "contradiction" not in metrics:
+                raise ValueError(
+                    f"scenario {scenario.id} step {step.step}: branch "
+                    f"{scenario.decoy_branch!r} metrics missing 'contradiction'"
+                )
+            if metrics["contradiction"] >= BC.DEFAULT_THRESHOLDS.reject_contradiction:
+                return step.step
     return scenario.falsified_at_step
 
 
@@ -367,7 +384,8 @@ def _brier_from_rows(rows: Iterable[dict[str, Any]]) -> float:
 
     For each row the score is sum over branches of (p_reported - outcome)^2,
     where outcome is 1 for the truth branch and 0 otherwise. Lower is better;
-    0 is perfect and confident-wrong answers score close to 2.
+    0 is perfect. The mean is over every (step, branch) pair, so one
+    confidently wrong step contributes 2/(number of branches) to the mean.
     """
     total = 0.0
     count = 0
@@ -388,6 +406,7 @@ def _run_single_policy(scenario: Scenario) -> ScenarioResult:
     probability_rows: list[dict[str, Any]] = []
     total_tokens = 0
     total_latency_ms = 0.0
+    wrong_leader_steps = 0
 
     # Single-hypothesis policy: the first strongest branch is locked in.
     first_scores = {
@@ -404,6 +423,8 @@ def _run_single_policy(scenario: Scenario) -> ScenarioResult:
         }
         probabilities = _softmax_scores(scores)
         leader_id = committed
+        if scenario.decoy_branch is not None and leader_id == scenario.decoy_branch:
+            wrong_leader_steps += 1
         leader_score = scores.get(leader_id, 0.0)
 
         active = 1
@@ -479,7 +500,7 @@ def _run_single_policy(scenario: Scenario) -> ScenarioResult:
         mean_latency_ms=total_latency_ms / len(step_records) if step_records else 0.0,
         switch_success=switch_success,
         switch_delay_steps=switch_delay,
-        wrong_leader_steps=0,
+        wrong_leader_steps=wrong_leader_steps,
         revival_success=revival_success,
         brier=brier,
         probability_rows=probability_rows,
@@ -492,6 +513,8 @@ def run_suite(
 ) -> list[ScenarioResult]:
     results: list[ScenarioResult] = []
     for scenario in scenarios:
+        if not scenario.steps:
+            raise ValueError(f"scenario {scenario.id!r} has no steps")
         for policy in policies:
             if policy == "single":
                 results.append(_run_single_policy(scenario))

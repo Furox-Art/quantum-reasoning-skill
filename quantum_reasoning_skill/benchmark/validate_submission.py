@@ -146,7 +146,10 @@ def validate_bundle(bundle: Path) -> None:
     :func:`safe_bundle_member`, so neither the directory nor its contents can
     redirect the validator outside the bundle.
     """
-    root = Path(bundle).resolve()
+    root = Path(bundle)
+    if root.is_symlink():
+        raise ValueError(f"{bundle}: bundle directory must not be a symlink")
+    root = root.resolve()
     try:
         present = {p.name for p in root.iterdir() if p.is_file()}
     except OSError as exc:

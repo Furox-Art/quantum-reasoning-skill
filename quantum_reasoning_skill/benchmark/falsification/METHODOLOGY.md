@@ -124,7 +124,9 @@ brier = mean over committed steps and branches of (p_reported - outcome)^2
 ```
 
 with `outcome = 1` for the truth branch and `0` otherwise. Lower is better; a
-perfect confident answer scores 0 and a confidently wrong answer approaches 2.
+perfect confident answer scores 0. Because the mean is over steps and
+branches, one confidently wrong step contributes 2/(number of branches) to
+that step's contribution.
 `reliability_bins` in `results.json` buckets the reported truth-branch
 probability into 0.2-wide bins for reliability-curve inspection.
 
