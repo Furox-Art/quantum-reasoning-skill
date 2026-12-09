@@ -184,7 +184,7 @@ Headline numbers from the committed run (`quantum_reasoning_skill/benchmark/fals
 
 Latency is omitted from the table above because it is wall-clock and
 machine-dependent; `results.json` records the value from the committed run
-(0.012 ms and 0.064 ms per decision on the author's machine) and any
+(0.062 ms and 0.223 ms per decision on the author's machine) and any
 reproduction will legitimately differ. Only the deterministic metrics above
 are stable across machines.
 

@@ -24,6 +24,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import math
 import subprocess
 import sys
 import time
@@ -128,6 +129,20 @@ def wait_for_checks(
 
     Returns ``(state, reasons, check_runs)``.
     """
+    if (
+        isinstance(timeout_seconds, bool)
+        or not isinstance(timeout_seconds, (int, float))
+        or not math.isfinite(timeout_seconds)
+        or timeout_seconds < 0
+    ):
+        raise ValueError("timeout_seconds must be finite and non-negative")
+    if (
+        isinstance(interval_seconds, bool)
+        or not isinstance(interval_seconds, (int, float))
+        or not math.isfinite(interval_seconds)
+        or interval_seconds <= 0
+    ):
+        raise ValueError("interval_seconds must be positive and finite")
     deadline = monotonic() + timeout_seconds
     attempts = 0
     while True:
@@ -139,32 +154,41 @@ def wait_for_checks(
             return "ready", reasons, list(check_runs)
         if state == "failed":
             return "failed", reasons, list(check_runs)
-        if monotonic() >= deadline:
+        now = monotonic()
+        if now >= deadline:
             reasons.append(
                 f"gave up after {timeout_seconds:.0f}s and {attempts} attempt(s) "
                 "waiting for required checks"
             )
             return "failed", reasons, list(check_runs)
-        sleep(interval_seconds)
+        sleep(min(interval_seconds, max(0.0, deadline - now)))
 
 
-def fetch_check_runs(repo: str, ref: str, *, gh_binary: str = "gh") -> Fetch:
+def fetch_check_runs(
+    repo: str, ref: str, *, gh_binary: str = "gh", timeout_seconds: float = 60.0
+) -> Fetch:
     """Return a callable that queries the check runs for ``ref`` via the gh CLI."""
 
     def _fetch() -> CheckRuns:
-        completed = subprocess.run(  # noqa: S603 - fixed argv, no shell
-            [
-                gh_binary,
-                "api",
-                f"repos/{repo}/commits/{ref}/check-runs",
-                "--paginate",
-                "--jq",
-                ".check_runs[] | {name: .name, status: .status, conclusion: .conclusion}",
-            ],
-            capture_output=True,
-            text=True,
-            check=False,
-        )
+        try:
+            completed = subprocess.run(  # noqa: S603 - fixed argv, no shell
+                [
+                    gh_binary,
+                    "api",
+                    f"repos/{repo}/commits/{ref}/check-runs",
+                    "--paginate",
+                    "--jq",
+                    ".check_runs[] | {name: .name, status: .status, conclusion: .conclusion}",
+                ],
+                capture_output=True,
+                text=True,
+                check=False,
+                timeout=timeout_seconds,
+            )
+        except subprocess.TimeoutExpired as exc:
+            raise RuntimeError(
+                f"timed out after {timeout_seconds:.0f}s reading check runs for {ref}"
+            ) from exc
         if completed.returncode != 0:
             raise RuntimeError(
                 f"could not read check runs for {ref}: "
@@ -187,6 +211,26 @@ def fetch_check_runs(repo: str, ref: str, *, gh_binary: str = "gh") -> Fetch:
     return _fetch
 
 
+def _positive_float(value: str) -> float:
+    try:
+        parsed = float(value)
+    except ValueError as exc:
+        raise argparse.ArgumentTypeError(f"invalid float value: {value!r}") from exc
+    if not math.isfinite(parsed) or parsed <= 0:
+        raise argparse.ArgumentTypeError(f"must be a positive number: {value!r}")
+    return parsed
+
+
+def _nonnegative_float(value: str) -> float:
+    try:
+        parsed = float(value)
+    except ValueError as exc:
+        raise argparse.ArgumentTypeError(f"invalid float value: {value!r}") from exc
+    if not math.isfinite(parsed) or parsed < 0:
+        raise argparse.ArgumentTypeError(f"must be a non-negative number: {value!r}")
+    return parsed
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(
         prog="wait-for-required-checks",
@@ -203,13 +247,13 @@ def main(argv: list[str] | None = None) -> int:
     )
     parser.add_argument(
         "--timeout",
-        type=float,
+        type=_nonnegative_float,
         default=300.0,
         help="seconds to wait before giving up (default: 300)",
     )
     parser.add_argument(
         "--interval",
-        type=float,
+        type=_positive_float,
         default=15.0,
         help="seconds between polls (default: 15)",
     )

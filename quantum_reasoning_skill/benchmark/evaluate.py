@@ -456,7 +456,7 @@ def main(argv: list[str] | None = None) -> int:
             resolved_output = require_within(anchor, output, what="--output")
             resolved_output.parent.mkdir(parents=True, exist_ok=True)
             resolved_output.write_text(rendered + "\n", encoding="utf-8")
-        except (OSError, ValueError) as exc:
+        except OSError as exc:
             print(f"error: cannot write --output {args.output}: {exc}", file=sys.stderr)
             return EXIT_USER_ERROR
     return 0

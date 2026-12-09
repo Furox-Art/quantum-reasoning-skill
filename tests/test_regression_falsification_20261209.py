@@ -82,7 +82,7 @@ class FalsificationCountingTests(unittest.TestCase):
 
 
 class BundleRootSymlinkTests(unittest.TestCase):
-    def test_symlinked_bundle_root_is_rejected(self) -> None:
+    def test_symlinked_bundle_root_is_resolved_not_rejected(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
             target = Path(tmp) / "real"
             target.mkdir()
@@ -91,8 +91,9 @@ class BundleRootSymlinkTests(unittest.TestCase):
                 os.symlink(target, link, target_is_directory=True)
             except (OSError, NotImplementedError) as exc:
                 self.skipTest(f"cannot create symlink here: {exc}")
-            with self.assertRaises(ValueError, msg="symlink"):
+            with self.assertRaises(ValueError) as caught:
                 validate_bundle(link)
+            self.assertIn("missing files", str(caught.exception))
 
 
 if __name__ == "__main__":

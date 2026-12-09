@@ -294,15 +294,23 @@ def check_version_lockstep(repo_root: Path) -> list[str]:
         pyproject = repo_root / "pyproject.toml"
         if pyproject.is_file():
             data = tomllib.loads(pyproject.read_text(encoding="utf-8"))
-            versions["pyproject.toml"] = str(data.get("project", {}).get("version", ""))
+            pyproject_version = str(data.get("project", {}).get("version", "")).strip()
+            if pyproject_version:
+                versions["pyproject.toml"] = pyproject_version
+            else:
+                problems.append("pyproject.toml has no project.version")
         else:
             problems.append("pyproject.toml is missing")
 
     package_json = repo_root / "package.json"
     if package_json.is_file():
-        versions["package.json"] = str(
+        package_version = str(
             json.loads(package_json.read_text(encoding="utf-8")).get("version", "")
-        )
+        ).strip()
+        if package_version:
+            versions["package.json"] = package_version
+        else:
+            problems.append("package.json has no version")
     else:
         problems.append("package.json is missing")
 
@@ -324,6 +332,8 @@ def check_version_lockstep(repo_root: Path) -> list[str]:
             problems.append("CITATION.cff has no `version:` field")
         else:
             versions["CITATION.cff"] = match.group(1)
+    else:
+        problems.append("CITATION.cff is missing")
 
     try:
         versions["installed"] = metadata.version(DISTRIBUTION)

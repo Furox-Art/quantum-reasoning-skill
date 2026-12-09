@@ -103,7 +103,10 @@ def build_backend_metadata_ceiling(pyproject: dict) -> tuple[int, int]:
 def workflows_running_twine_check() -> list[Path]:
     return sorted(
         path
-        for path in WORKFLOW_DIR.glob("*.yml")
+        for path in (
+            *WORKFLOW_DIR.glob("*.yml"),
+            *WORKFLOW_DIR.glob("*.yaml"),
+        )
         if TWINE_CHECK.search(path.read_text(encoding="utf-8"))
     )
 

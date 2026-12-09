@@ -5,6 +5,7 @@ from __future__ import annotations
 import argparse
 import hashlib
 import json
+import math
 import os
 import platform
 import subprocess
@@ -93,15 +94,15 @@ def host_metadata() -> dict[str, Any]:
 
 def variant_key(run: dict[str, Any]) -> str:
     return (
-        f"seed={run['hash_seed']}|threads={run['threads']}"
+        f"seed={run.get('hash_seed')}|threads={run.get('threads')}"
         f"|locale={run.get('locale', INHERIT)}"
         f"|timezone={run.get('timezone', INHERIT)}"
-        f"|repeat={run['repeat']}"
+        f"|repeat={run.get('repeat')}"
     )
 
 
 def comparison_digest(run: dict[str, Any]) -> str:
-    material = f"{run['stdout_sha256']}\n{run.get('artifacts_sha256', '')}"
+    material = f"{run.get('stdout_sha256', '')}\n{run.get('artifacts_sha256', '')}"
     return hashlib.sha256(material.encode("utf-8")).hexdigest()
 
 
@@ -333,6 +334,12 @@ def summarize(runs: list[dict[str, Any]]) -> dict[str, Any]:
 
 
 def command_run(args: argparse.Namespace) -> int:
+    if args.repeats < 1:
+        print("--repeats must be at least 1", file=sys.stderr)
+        return EXIT_USAGE
+    if not math.isfinite(args.timeout) or args.timeout <= 0:
+        print("--timeout must be positive and finite", file=sys.stderr)
+        return EXIT_USAGE
     workload = Path(args.workload).resolve()
     if not workload.is_file():
         print(f"workload not found: {workload}", file=sys.stderr)
@@ -454,7 +461,9 @@ def command_run(args: argparse.Namespace) -> int:
 
 
 def workload_identity(manifest: dict[str, Any]) -> dict[str, Any]:
-    workload = manifest.get("workload", {})
+    workload = manifest.get("workload")
+    if not isinstance(workload, dict):
+        return {"sha256": None, "args": None, "cwd": None}
     return {
         "sha256": workload.get("sha256"),
         "args": workload.get("args"),
@@ -463,6 +472,8 @@ def workload_identity(manifest: dict[str, Any]) -> dict[str, Any]:
 
 
 def manifest_errors(manifest: dict[str, Any], label: str) -> list[str]:
+    if not isinstance(manifest, dict):
+        return [f"{label}: manifest must be a JSON object"]
     errors = []
     if manifest.get("audit") != "determinism-matrix":
         errors.append(f"{label}: unsupported audit {manifest.get('audit')!r}")
@@ -474,7 +485,15 @@ def manifest_errors(manifest: dict[str, Any], label: str) -> list[str]:
     if not isinstance(runs, list) or not runs:
         errors.append(f"{label}: no runs recorded")
         return errors
-    for run in runs:
+    required_run_fields = {"hash_seed", "threads", "repeat", "stdout_sha256", "exit_code"}
+    for index, run in enumerate(runs):
+        if not isinstance(run, dict):
+            errors.append(f"{label}: run {index} must be a JSON object")
+            continue
+        missing = sorted(required_run_fields - set(run))
+        if missing:
+            errors.append(f"{label}: run {index} missing fields: {', '.join(missing)}")
+            continue
         if run.get("exit_code") != 0 or run.get("timed_out"):
             errors.append(f"{label}: variant {variant_key(run)} exited {run.get('exit_code')}")
     return errors
@@ -484,7 +503,7 @@ def artifact_digests(run: dict[str, Any]) -> dict[str, str]:
     return {
         artifact["path"]: artifact["sha256"]
         for artifact in run.get("artifacts", [])
-        if "path" in artifact and "sha256" in artifact
+        if isinstance(artifact, dict) and "path" in artifact and "sha256" in artifact
     }
 
 
@@ -508,8 +527,12 @@ def render_report(report: dict[str, Any], out: str | None) -> None:
 
 
 def command_compare(args: argparse.Namespace) -> int:
-    baseline = json.loads(Path(args.baseline).read_text(encoding="utf-8"))
-    candidate = json.loads(Path(args.candidate).read_text(encoding="utf-8"))
+    try:
+        baseline = json.loads(Path(args.baseline).read_text(encoding="utf-8"))
+        candidate = json.loads(Path(args.candidate).read_text(encoding="utf-8"))
+    except (OSError, ValueError) as exc:
+        print(f"cannot read manifest: {exc}", file=sys.stderr)
+        return EXIT_USAGE
     errors = manifest_errors(baseline, "baseline") + manifest_errors(candidate, "candidate")
     if not errors and workload_identity(baseline) != workload_identity(candidate):
         errors.append("manifests describe different workloads or working directories")
@@ -575,6 +598,26 @@ def command_compare(args: argparse.Namespace) -> int:
     return EXIT_OK
 
 
+def _positive_int(value: str) -> int:
+    try:
+        parsed = int(value)
+    except ValueError as exc:
+        raise argparse.ArgumentTypeError(f"invalid integer value: {value!r}") from exc
+    if parsed < 1:
+        raise argparse.ArgumentTypeError(f"must be at least 1: {value!r}")
+    return parsed
+
+
+def _positive_float(value: str) -> float:
+    try:
+        parsed = float(value)
+    except ValueError as exc:
+        raise argparse.ArgumentTypeError(f"invalid float value: {value!r}") from exc
+    if not math.isfinite(parsed) or parsed <= 0:
+        raise argparse.ArgumentTypeError(f"must be a positive number: {value!r}")
+    return parsed
+
+
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(description=__doc__)
     subparsers = parser.add_subparsers(dest="command", required=True)
@@ -585,8 +628,8 @@ def build_parser() -> argparse.ArgumentParser:
     run_parser.add_argument("--threads", nargs="+", type=int, default=[1, 4])
     run_parser.add_argument("--locales", nargs="+", default=[INHERIT])
     run_parser.add_argument("--timezones", nargs="+", default=[INHERIT])
-    run_parser.add_argument("--repeats", type=int, default=1)
-    run_parser.add_argument("--timeout", type=float, default=300.0)
+    run_parser.add_argument("--repeats", type=_positive_int, default=1)
+    run_parser.add_argument("--timeout", type=_positive_float, default=300.0)
     run_parser.add_argument("--cwd")
     run_parser.add_argument("--gate", choices=["none", "within-host"], default="none")
     run_parser.add_argument("--workload-args", nargs="*", default=[])

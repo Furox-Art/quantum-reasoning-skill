@@ -352,6 +352,15 @@ def check_current_release_attestation(
     ]
 
 
+def _step_body(text: str, marker: str) -> str:
+    """Return the text after ``marker`` up to the next step, or end of file."""
+    start = text.index(marker) + len(marker)
+    boundary = re.search(r"\n\s*-\s+(?:name|uses|id):", text[start:])
+    if boundary is None:
+        return text[start:]
+    return text[start : start + boundary.start()]
+
+
 def check_pypi_oidc_is_default() -> list[str]:
     """PyPI must publish with OIDC unless a dispatch explicitly opts into a token.
 
@@ -387,7 +396,7 @@ def check_pypi_oidc_is_default() -> list[str]:
     if len(resolution) < 2:
         problems.append("pypi-release.yml has no publish-mode resolution step")
     else:
-        body = resolution[1][:2500]
+        body = _step_body(text, "Resolve the requested publish mode")
         if re.search(r'if\s+\[\s*-n\s+"\$\{PYPI_TOKEN', body):
             problems.append(
                 "the PyPI publish mode is selected by the presence of PYPI_API_TOKEN; "
@@ -415,7 +424,7 @@ def check_token_path_cannot_claim_provenance() -> list[str]:
     if "Publish with NPM_TOKEN" not in text:
         problems.append("npm-publish.yml has no NPM_TOKEN publish step")
     else:
-        body = text.split("Publish with NPM_TOKEN", 1)[1][:600]
+        body = _step_body(text, "Publish with NPM_TOKEN")
         if "--provenance" in body:
             problems.append(
                 "the NPM_TOKEN publish step passes --provenance; a classic token "
@@ -442,7 +451,7 @@ def check_token_path_cannot_claim_provenance() -> list[str]:
     if len(resolution) < 2:
         problems.append("npm-publish.yml has no publish-mode resolution step")
     else:
-        body = resolution[1][:2000]
+        body = _step_body(text, "Resolve the requested publish mode")
         if re.search(r'if\s+\[\s*-n\s+"\$\{NPM_TOKEN', body):
             problems.append(
                 "the publish mode is selected by the presence of NPM_TOKEN; a stale "

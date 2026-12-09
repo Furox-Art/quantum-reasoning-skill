@@ -55,7 +55,7 @@ _UNPROBED = object()
 _BASH: str | None | object = _UNPROBED
 
 
-class DuplicateKeyError(Exception):
+class DuplicateKeyError(ValueError):
     """A mapping defined the same key twice."""
 
 
@@ -90,8 +90,10 @@ def strict_load(text: str, *, source: str = "<workflow>") -> Any:
     """Parse YAML, raising :class:`DuplicateKeyError` on any duplicate key."""
     try:
         return yaml.load(text, Loader=StrictLoader)  # noqa: S506 - StrictLoader is SafeLoader
+    except DuplicateKeyError:
+        raise
     except yaml.YAMLError as exc:
-        raise DuplicateKeyError(f"{source}: {exc}") from exc
+        raise ValueError(f"{source}: invalid YAML: {exc}") from exc
 
 
 #: Keys that a single step may define at most once.
@@ -164,6 +166,9 @@ def check_workflow_structure(path: Path) -> list[str]:
     except DuplicateKeyError as exc:
         problems.append(f"{relative}: duplicate mapping key: {exc}")
         document = None
+    except ValueError as exc:
+        problems.append(f"{relative}: {exc}")
+        document = None
 
     # 2. Independently of parsing, count raw step keys so the message names the
     #    step and both line numbers even when parsing aborted.
@@ -214,7 +219,11 @@ def check_workflow_structure(path: Path) -> list[str]:
                 problems.append(
                     f"{relative}: job {job_name!r} step {label!r} has neither 'run' nor 'uses'"
                 )
-            problems.extend(_check_bash_syntax(relative, job_name, label, step.get("run")))
+            problems.extend(
+                _check_bash_syntax(
+                    relative, job_name, label, step.get("run"), step.get("shell")
+                )
+            )
 
     return problems
 
@@ -272,8 +281,12 @@ def usable_bash() -> str | None:
     return _BASH  # type: ignore[return-value]
 
 
-def _check_bash_syntax(relative: str, job_name: str, label: Any, run: Any) -> list[str]:
+def _check_bash_syntax(
+    relative: str, job_name: str, label: Any, run: Any, shell_name: Any = None
+) -> list[str]:
     """Run ``bash -n`` over a step body when it looks like POSIX shell."""
+    if shell_name is not None and shell_name != "bash":
+        return []
     if not isinstance(run, str) or not run.strip():
         return []
     if "\r" in run:
