@@ -38,6 +38,7 @@ from __future__ import annotations
 import argparse
 import json
 import math
+import os
 import sys
 import time
 from bisect import bisect_left
@@ -121,19 +122,36 @@ def _softmax_scores(scores: dict[str, float], temperature: float = 0.15) -> dict
     score so that a run's stated confidence tracks its evidence, which is what
     makes Brier-score calibration meaningful for this benchmark.
     """
+    try:
+        temperature_finite = math.isfinite(temperature)
+    except (OverflowError, TypeError):
+        temperature_finite = False
     if (
         isinstance(temperature, bool)
         or not isinstance(temperature, (int, float))
-        or not math.isfinite(temperature)
+        or not temperature_finite
         or temperature <= 0
     ):
         raise ValueError("temperature must be positive and finite")
     ids = sorted(scores)
     if not ids:
         return {}
-    scaled = {branch: scores[branch] / temperature for branch in ids}
-    top = max(scaled.values())
-    exps = {branch: pow(2.718281828459045, scaled[branch] - top) for branch in ids}
+    for branch in ids:
+        value = scores[branch]
+        try:
+            finite = isinstance(value, (int, float)) and math.isfinite(value)
+        except OverflowError:
+            finite = False
+        if isinstance(value, bool) or not finite:
+            raise ValueError(f"score for {branch!r} must be finite")
+    top = max(float(scores[branch]) for branch in ids)
+    # Subtract the max BEFORE dividing by temperature: score/temperature
+    # overflows for tiny temperatures, (score-top)/temperature cannot
+    # overflow upward and underflows harmlessly to exp(very negative) = 0.
+    exps = {
+        branch: pow(2.718281828459045, (float(scores[branch]) - top) / temperature)
+        for branch in ids
+    }
     total = sum(exps.values())
     if total <= 0:
         uniform = 1.0 / len(ids)
@@ -391,9 +409,23 @@ def _brier_from_rows(rows: Iterable[dict[str, Any]]) -> float:
     count = 0
     for row in rows:
         truth = row["truth"]
-        for branch, probability in row["probabilities"].items():
+        probabilities = row["probabilities"]
+        # The truth branch always contributes its (p - 1)^2 term, even
+        # when it was rejected and therefore absent from the reported
+        # probabilities; an empty vector scores 1.0, never a perfect 0.
+        branches = set(probabilities) | {truth}
+        for branch in sorted(branches):
+            probability = probabilities.get(branch, 0.0)
+            if isinstance(probability, bool) or not isinstance(probability, (int, float)):
+                raise TypeError("probabilities must be finite numbers")
+            try:
+                finite = math.isfinite(probability)
+            except OverflowError:
+                finite = False
+            if not finite:
+                raise ValueError("probabilities must be finite numbers")
             outcome = 1.0 if branch == truth else 0.0
-            total += (probability - outcome) ** 2
+            total += (float(probability) - outcome) ** 2
             count += 1
     if count == 0:
         return 0.0
@@ -483,7 +515,10 @@ def _run_single_policy(scenario: Scenario) -> ScenarioResult:
 
     revival_success: bool | None = None
     if scenario.revived_branch is not None:
-        revival_success = committed == scenario.revived_branch
+        # Revival requires a dormant/rejected -> active transition, which
+        # this policy never performs (it commits once and never revisits),
+        # even when the committed branch happens to be the revival target.
+        revival_success = False
 
     brier = _brier_from_rows(probability_rows) if probability_rows else None
 
@@ -590,7 +625,14 @@ def aggregate(results: list[ScenarioResult]) -> dict[str, Any]:
             },
             "brier_score": _mean(r.brier for r in brier_rows),
             "mean_tokens_per_scenario": _mean(float(r.total_tokens) for r in rows),
-            "mean_latency_ms_per_decision": _mean(r.mean_latency_ms for r in rows if r.steps),
+            # Per-decision mean: total latency over total decisions, not a
+            # mean of per-scenario means (which weights a 1-step scenario
+            # the same as a 12-step one).
+            "mean_latency_ms_per_decision": (
+                sum(r.total_latency_ms for r in rows) / sum(len(r.steps) for r in rows)
+                if sum(len(r.steps) for r in rows)
+                else None
+            ),
             "total_latency_ms": sum(r.total_latency_ms for r in rows),
         }
 
@@ -653,7 +695,13 @@ def reliability_rows(results: list[ScenarioResult]) -> list[dict[str, Any]]:
             truth_probability = row["probabilities"].get(row["truth"], 0.0)
             # Each value is a probability, not an arbitrary telemetry score.
             # Invalid inputs must not be silently assigned a plausible bin.
-            if not 0.0 <= truth_probability <= 1.0:
+            try:
+                finite = not isinstance(truth_probability, bool) and math.isfinite(
+                    truth_probability
+                )
+            except (OverflowError, TypeError):
+                finite = False
+            if not finite or not 0.0 <= truth_probability <= 1.0:
                 raise ValueError("truth probability must be finite and in [0, 1]")
             index = min(bisect_left(bins[1:], truth_probability), len(bins) - 2)
             rows.append(
@@ -804,6 +852,38 @@ def _revival_text(result: ScenarioResult) -> str:
     return "yes" if result.revival_success else "no"
 
 
+def _is_reparse_point(path: Path) -> bool:
+    try:
+        st = os.stat(path, follow_symlinks=False)
+    except OSError:
+        return False
+    return bool(getattr(st, "st_file_attributes", 0) & 0x400)
+
+
+def _reject_link_components(target: Path) -> None:
+    """Refuse writes that traverse a symlink/junction below the cwd."""
+    absolute = Path(os.path.abspath(target))
+    cwd = Path.cwd().resolve()
+    try:
+        relative = absolute.relative_to(cwd)
+    except ValueError:
+        relative = None
+    if relative is None:
+        for candidate in (absolute.parent, absolute):
+            if candidate.is_symlink() or _is_reparse_point(candidate):
+                raise ValueError(f"output path traverses a symbolic link: {target}")
+        return
+    current = cwd
+    for part in relative.parts:
+        current = current / part
+        try:
+            st = os.stat(current, follow_symlinks=False)
+        except OSError:
+            continue
+        if current.is_symlink() or getattr(st, "st_file_attributes", 0) & 0x400:
+            raise ValueError(f"output path traverses a symbolic link: {target}")
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument(
@@ -829,6 +909,15 @@ def main() -> int:
     results = run_suite(scenarios)
     summary = aggregate(results)
 
+    # Validate every output target before writing any of them, so a bad
+    # path cannot leave fresh-looking partial artifacts behind.
+    try:
+        _reject_link_components(args.output_dir)
+        _reject_link_components(args.cases_output)
+    except ValueError as exc:
+        print(f"error: {exc}", file=sys.stderr)
+        return 2
+
     args.output_dir.mkdir(parents=True, exist_ok=True)
     json_payload = {
         "suite": "falsification-comparative",
@@ -845,20 +934,22 @@ def main() -> int:
         "reliability_bins": reliability_rows(results),
     }
     json_path = args.output_dir / "results.json"
-    json_path.write_text(
-        json.dumps(json_payload, indent=2, sort_keys=True) + "\n", encoding="utf-8"
-    )
-
     markdown_path = args.output_dir / "RESULTS.md"
-    markdown_path.write_text(
-        "# Falsification benchmark results\n\n" + render_markdown_table(summary, results),
-        encoding="utf-8",
-    )
-
-    args.cases_output.parent.mkdir(parents=True, exist_ok=True)
-    with args.cases_output.open("w", encoding="utf-8", newline="\n") as handle:
-        for scenario in scenarios:
-            handle.write(json.dumps(scenario_as_case_record(scenario), sort_keys=True) + "\n")
+    try:
+        json_path.write_text(
+            json.dumps(json_payload, indent=2, sort_keys=True) + "\n", encoding="utf-8"
+        )
+        markdown_path.write_text(
+            "# Falsification benchmark results\n\n" + render_markdown_table(summary, results),
+            encoding="utf-8",
+        )
+        args.cases_output.parent.mkdir(parents=True, exist_ok=True)
+        with args.cases_output.open("w", encoding="utf-8", newline="\n") as handle:
+            for scenario in scenarios:
+                handle.write(json.dumps(scenario_as_case_record(scenario), sort_keys=True) + "\n")
+    except OSError as exc:
+        print(f"error: cannot write benchmark artifacts: {exc}", file=sys.stderr)
+        return 2
 
     if not args.quiet:
         print(render_markdown_table(summary, results))

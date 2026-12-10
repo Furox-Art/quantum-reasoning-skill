@@ -75,7 +75,13 @@ def _construct_mapping(loader: StrictLoader, node: yaml.Node, deep: bool = False
     mapping: dict[str, Any] = {}
     for key_node, value_node in node.value:
         key = loader.construct_object(key_node, deep=deep)
-        if key in mapping:
+        try:
+            duplicate = key in mapping
+        except TypeError:
+            raise DuplicateKeyError(
+                f"unhashable mapping key {key!r} (line {key_node.start_mark.line + 1})"
+            ) from None
+        if duplicate:
             raise DuplicateKeyError(
                 f"{key!r} is already defined (line {key_node.start_mark.line + 1})"
             )
@@ -94,6 +100,8 @@ def strict_load(text: str, *, source: str = "<workflow>") -> Any:
         raise
     except yaml.YAMLError as exc:
         raise ValueError(f"{source}: invalid YAML: {exc}") from exc
+    except RecursionError as exc:
+        raise ValueError(f"{source}: YAML is nested too deeply") from exc
 
 
 #: Keys that a single step may define at most once.
@@ -158,7 +166,10 @@ def check_workflow_structure(path: Path) -> list[str]:
     """Validate one workflow. Returns a list of problems (empty when valid)."""
     problems: list[str] = []
     relative = path.relative_to(ROOT).as_posix()
-    text = path.read_text(encoding="utf-8")
+    try:
+        text = path.read_text(encoding="utf-8")
+    except (OSError, UnicodeDecodeError) as exc:
+        return [f"{relative}: unreadable workflow file: {exc}"]
 
     # 1. Duplicate keys must be rejected, not silently resolved.
     try:
@@ -220,9 +231,7 @@ def check_workflow_structure(path: Path) -> list[str]:
                     f"{relative}: job {job_name!r} step {label!r} has neither 'run' nor 'uses'"
                 )
             problems.extend(
-                _check_bash_syntax(
-                    relative, job_name, label, step.get("run"), step.get("shell")
-                )
+                _check_bash_syntax(relative, job_name, label, step.get("run"), step.get("shell"))
             )
 
     return problems
@@ -294,12 +303,16 @@ def _check_bash_syntax(
     shell = usable_bash()
     if shell is None:
         return []
-    proc = subprocess.run(
-        [shell, "-n"],
-        input=run.encode("utf-8"),
-        capture_output=True,
-        check=False,
-    )
+    try:
+        proc = subprocess.run(
+            [shell, "-n"],
+            input=run.encode("utf-8"),
+            capture_output=True,
+            check=False,
+            timeout=60,
+        )
+    except (OSError, subprocess.SubprocessError) as exc:
+        return [f"{relative}: job {job_name!r} step {label!r} could not be shell-checked: {exc}"]
     if proc.returncode == 0:
         return []
     detail = proc.stderr.decode("utf-8", "replace").strip().splitlines()

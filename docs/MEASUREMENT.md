@@ -10,7 +10,10 @@ been tuned. [`quickstart.md`](quickstart.md) step 3 shows the practical conseque
 defensible inputs the controller refuses to collapse, because the leader falls short of the
 collapse threshold.
 
-**No benchmark result in this repository has been produced with these constants.** See
+**These constants drive the committed falsification benchmark** (`run_suite.py`
+uses `DEFAULT_THRESHOLDS`/`collapse_decision`, and its synthetic-stream results
+are published in the README) — but that is machinery validation on synthetic
+evidence streams, not calibration against real tasks or models. See
 [the benchmark status section](../README.md#benchmark-status).
 
 ## 1. Observable branch metrics

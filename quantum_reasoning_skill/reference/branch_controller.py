@@ -103,6 +103,15 @@ def _clamp01(value: float) -> float:
     return max(0.0, min(1.0, value))
 
 
+def _is_finite_number(value: object) -> bool:
+    if isinstance(value, bool) or not isinstance(value, numbers.Real):
+        return False
+    try:
+        return bool(isfinite(value))
+    except (OverflowError, TypeError):
+        return False
+
+
 def effective_independence(metrics: BranchMetrics) -> float:
     """Penalize correlated branches and near-duplicates.
 
@@ -134,10 +143,11 @@ def branch_score(metrics: BranchMetrics) -> float:
 
 
 def rank_branches(branches: Iterable[Branch]) -> list[Branch]:
+    # Deterministic tie-break by branch id so equal scores never depend
+    # on insertion order.
     return sorted(
         (branch for branch in branches if branch.state != BranchState.REJECTED),
-        key=lambda branch: branch_score(branch.metrics),
-        reverse=True,
+        key=lambda branch: (-branch_score(branch.metrics), branch.branch_id),
     )
 
 
@@ -198,10 +208,10 @@ def normalized_entropy(probabilities: Sequence[float]) -> float:
     """Normalized Shannon entropy in [0, 1]."""
     if not probabilities:
         return 0.0
-    if any(not isfinite(value) or value < 0 for value in probabilities):
+    if any(not _is_finite_number(value) or value < 0 for value in probabilities):
         raise ValueError("probabilities must be finite and non-negative")
     total = sum(probabilities)
-    if not isfinite(total):
+    if not _is_finite_number(total):
         raise ValueError("probability total must be finite")
     if total <= 0:
         return 0.0
@@ -222,7 +232,7 @@ def uncertainty_from_branches(branches: Sequence[Branch]) -> float:
 
 def recommended_width(uncertainty: float) -> tuple[int, int]:
     """Return a reference branch-count range for the next search step."""
-    if not 0.0 <= uncertainty <= 1.0:
+    if not _is_finite_number(uncertainty) or not 0.0 <= uncertainty <= 1.0:
         raise ValueError("uncertainty must be in [0, 1]")
     if uncertainty < 0.25:
         return (2, 3)
@@ -285,17 +295,12 @@ def diversity_ratio(
     Similarity values must be in [0, 1]. A pair at or above the duplicate threshold
     is treated as correlated/redundant for this diagnostic.
     """
-    if (
-        isinstance(duplicate_threshold, bool)
-        or not isinstance(duplicate_threshold, numbers.Real)
-        or not isfinite(duplicate_threshold)
-        or not 0.0 <= duplicate_threshold <= 1.0
-    ):
+    if not _is_finite_number(duplicate_threshold) or not 0.0 <= duplicate_threshold <= 1.0:
         raise ValueError("duplicate_threshold must be in [0, 1]")
     if not pairwise_similarities:
         return 1.0
     for value in pairwise_similarities:
-        if not 0.0 <= value <= 1.0:
+        if not _is_finite_number(value) or not 0.0 <= value <= 1.0:
             raise ValueError("similarity values must be in [0, 1]")
     distinct = sum(value < duplicate_threshold for value in pairwise_similarities)
     return distinct / len(pairwise_similarities)

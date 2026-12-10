@@ -89,7 +89,7 @@ jobs:
         run: |
           set -euo pipefail
           coverage run -m unittest discover -s tests -v 2>&1 | tee unittest-coverage.log
-          if grep -Eq "skipped=[1-9][0-9]*" unittest-coverage.log; then
+          if grep -Eq "skipped=[1-9][0-9]*|expected failures=[1-9][0-9]*" unittest-coverage.log; then
             echo "::error::Skipped tests are not permitted"
             exit 1
           fi

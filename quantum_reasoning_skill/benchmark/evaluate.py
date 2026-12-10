@@ -98,10 +98,12 @@ def read_text_limited(path: Path, max_bytes: int) -> str:
     path = Path(path)
     if not path.is_file():
         raise MissingInputError(f"{path}: no such input file")
-    size = path.stat().st_size
-    if size > max_bytes:
-        raise UnsafeJsonError(f"{path}: {size} bytes exceeds the {max_bytes} byte limit")
-    return path.read_text(encoding="utf-8")
+    # Read at most cap+1 bytes (never stat-then-read, which races).
+    with path.open("rb") as handle:
+        payload = handle.read(max_bytes + 1)
+    if len(payload) > max_bytes:
+        raise UnsafeJsonError(f"{path}: exceeds the {max_bytes} byte limit")
+    return payload.decode("utf-8")
 
 
 def resolve_input(path: Path, *, cases_dir: Path | None, what: str) -> Path:
@@ -150,6 +152,8 @@ def read_jsonl(
             value = json.loads(line, object_pairs_hook=_unique_pairs)
         except json.JSONDecodeError as exc:
             raise ValueError(f"{resolved}:{line_number}: invalid JSON: {exc}") from exc
+        except RecursionError as exc:
+            raise ValueError(f"{resolved}:{line_number}: JSON is nested too deeply") from exc
         if not isinstance(value, dict):
             raise ValueError(f"{resolved}:{line_number}: row must be a JSON object")
         rows.append(value)
@@ -179,8 +183,7 @@ def validate_case(case: dict[str, Any]) -> None:
         raise ValueError(f"case {case_id!r}: accepted_answers must be a non-empty list")
     for accepted in case["accepted_answers"]:
         if not isinstance(accepted, str) or not normalize_answer(accepted):
-            raise ValueError(
-                f"case {case_id!r}: accepted_answers must be non-empty strings")
+            raise ValueError(f"case {case_id!r}: accepted_answers must be non-empty strings")
 
 
 def require_finite(value: Any, label: str) -> None:
@@ -209,10 +212,10 @@ def validate_result(result: dict[str, Any]) -> None:
             f"result {result.get('case_id', '<unknown>')!r} missing fields: "
             + ", ".join(sorted(missing))
         )
-    if isinstance(result.get("case_id"), bool) or not isinstance(
-            result.get("case_id"), (str, int)):
+    if isinstance(result.get("case_id"), bool) or not isinstance(result.get("case_id"), (str, int)):
         raise ValueError(
-            f"result case_id must be a string or integer, got {result.get('case_id')!r}")
+            f"result case_id must be a string or integer, got {result.get('case_id')!r}"
+        )
     for field in ("tokens", "tool_calls", "latency_ms"):
         value = result[field]
         if not isinstance(value, (int, float)) or isinstance(value, bool) or value < 0:
@@ -255,10 +258,12 @@ def safe_mean(values: Iterable[float]) -> float | None:
 
 
 def safe_ratio(numerator: float, denominator: float) -> float | None:
-    if denominator == 0:
-        return None
+    # Finite checks first: a non-finite operand is a validation error,
+    # never masked into None by a zero denominator.
     require_finite(numerator, "ratio numerator")
     require_finite(denominator, "ratio denominator")
+    if denominator == 0:
+        return None
     ratio = numerator / denominator
     require_finite(ratio, "ratio")
     return ratio
@@ -326,21 +331,29 @@ def summarize(cases: list[dict[str, Any]], results: list[dict[str, Any]]) -> dic
         "mean_tool_calls": safe_mean(float(result["tool_calls"]) for _, result, _ in evaluated),
         "mean_latency_ms": safe_mean(float(result["latency_ms"]) for _, result, _ in evaluated),
         "branch_diversity_ratio": safe_ratio(distinct_branches, total_branches),
+        # Optional telemetry is averaged only over rows that reported it;
+        # absent everywhere means "not measured" (None), never a fabricated 0.
         "revival_rate_per_case": safe_mean(
-            float(result.get("revived_branches", 0)) for _, result, _ in evaluated
+            float(result["revived_branches"])
+            for _, result, _ in evaluated
+            if "revived_branches" in result
         ),
         "error_recovery_rate_per_case": safe_mean(
-            float(result.get("recovered_errors", 0)) for _, result, _ in evaluated
+            float(result["recovered_errors"])
+            for _, result, _ in evaluated
+            if "recovered_errors" in result
         ),
         "contradiction_resolution_rate": safe_ratio(contradictions_resolved, contradictions_found),
     }
 
 
 def percent_change(new: float | None, old: float | None) -> float | None:
+    if new is not None:
+        require_finite(new, "percent_change new")
+    if old is not None:
+        require_finite(old, "percent_change old")
     if new is None or old is None or old == 0:
         return None
-    require_finite(new, "percent_change new")
-    require_finite(old, "percent_change old")
     change = ((new - old) / old) * 100.0
     require_finite(change, "percent_change")
     return change
@@ -432,14 +445,21 @@ def main(argv: list[str] | None = None) -> int:
         print(f"error: {exc}", file=sys.stderr)
         print(MISSING_INPUT_HINT, file=sys.stderr)
         return EXIT_MISSING_INPUT
+    except (ValueError, UnicodeDecodeError, RecursionError) as exc:
+        print(f"error: {exc}", file=sys.stderr)
+        return EXIT_USER_ERROR
 
-    skill_summary = summarize(cases, skill_results)
+    try:
+        skill_summary = summarize(cases, skill_results)
 
-    payload: dict[str, Any] = {"skill": skill_summary}
-    if baseline_results is not None:
-        baseline_summary = summarize(cases, baseline_results)
-        payload["baseline"] = baseline_summary
-        payload["comparison"] = compare(baseline_summary, skill_summary)
+        payload: dict[str, Any] = {"skill": skill_summary}
+        if baseline_results is not None:
+            baseline_summary = summarize(cases, baseline_results)
+            payload["baseline"] = baseline_summary
+            payload["comparison"] = compare(baseline_summary, skill_summary)
+    except (ValueError, UnicodeDecodeError, RecursionError) as exc:
+        print(f"error: {exc}", file=sys.stderr)
+        return EXIT_USER_ERROR
 
     for section_name, section in payload.items():
         if not isinstance(section, dict):

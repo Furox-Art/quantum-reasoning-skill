@@ -77,14 +77,16 @@ def load_json(path: Path, *, max_bytes: int = evaluate.DEFAULT_MAX_BYTES) -> obj
     """Parse a JSON file with no deserialisation beyond the JSON grammar."""
     try:
         text = evaluate.read_text_limited(path, max_bytes)
-    except OSError as exc:
+    except (OSError, evaluate.MissingInputError) as exc:
         raise ValueError(f"{path}: unreadable: {exc}") from exc
     except evaluate.UnsafeJsonError as exc:
         raise ValueError(str(exc)) from exc
     try:
-        return json.loads(text)
+        return json.loads(text, object_pairs_hook=evaluate._unique_pairs)
     except json.JSONDecodeError as exc:
         raise ValueError(f"{path}: invalid JSON: {exc}") from exc
+    except RecursionError as exc:
+        raise ValueError(f"{path}: JSON is nested too deeply") from exc
 
 
 def validate_metadata(meta: object) -> None:
@@ -96,8 +98,10 @@ def validate_metadata(meta: object) -> None:
     for key in ("provider", "model", "skill_version"):
         if not isinstance(meta[key], str) or not meta[key].strip():
             raise ValueError(f"metadata.{key} must be a non-empty string")
-    if not isinstance(meta["run_date"], str) or re.fullmatch(
-            r"\d{4}-\d{2}-\d{2}", meta["run_date"]) is None:
+    if (
+        not isinstance(meta["run_date"], str)
+        or re.fullmatch(r"\d{4}-\d{2}-\d{2}", meta["run_date"]) is None
+    ):
         raise ValueError("metadata.run_date must be YYYY-MM-DD")
     try:
         date.fromisoformat(meta["run_date"])
@@ -180,10 +184,25 @@ def validate_bundle(bundle: Path) -> None:
     }
     expected["comparison"] = evaluate.compare(expected["baseline"], expected["skill"])
     submitted = load_json(member("comparison.json"))
-    if submitted != expected:
+    if not _strict_equal(submitted, expected):
         raise ValueError(f"{bundle}: comparison.json does not match evaluator recomputation")
     if not load_text(member("README.md")).strip():
         raise ValueError(f"{bundle}: README.md must not be empty")
+
+
+def _strict_equal(left: object, right: object) -> bool:
+    """Type-strict equality: JSON true/false must not equal 1/0."""
+    if isinstance(left, bool) or isinstance(right, bool):
+        return left is right
+    if isinstance(left, dict) and isinstance(right, dict):
+        return left.keys() == right.keys() and all(
+            _strict_equal(left[key], right[key]) for key in left
+        )
+    if isinstance(left, list) and isinstance(right, list):
+        return len(left) == len(right) and all(
+            _strict_equal(a, b) for a, b in zip(left, right, strict=True)
+        )
+    return left == right
 
 
 def load_text(path: Path, *, max_bytes: int = evaluate.DEFAULT_MAX_BYTES) -> str:
@@ -216,7 +235,10 @@ def main(argv: list[str] | None = None) -> int:
     if not bundles and not args.allow_empty:
         raise SystemExit("no community benchmark bundles found")
     for bundle in bundles:
-        validate_bundle(bundle)
+        try:
+            validate_bundle(bundle)
+        except (ValueError, TypeError, RecursionError, UnicodeDecodeError, OSError) as exc:
+            raise SystemExit(f"error: invalid bundle {bundle}: {exc}") from exc
         print(f"validated {bundle}")
     return 0
 

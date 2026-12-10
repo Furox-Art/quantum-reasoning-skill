@@ -59,7 +59,10 @@ def pin_for(requirement: str, name: str) -> tuple[int, int, int] | None:
     match = re.search(rf"{re.escape(name)}==(\d+)\.(\d+)\.(\d+)", requirement)
     if match is None:
         return None
-    return (int(match.group(1)), int(match.group(2)), int(match.group(3)))
+    try:
+        return (int(match.group(1)), int(match.group(2)), int(match.group(3)))
+    except ValueError:
+        return None
 
 
 class Failure(Exception):
@@ -77,7 +80,10 @@ def parse_version(text: str) -> tuple[int, int, int]:
         raise Failure(f"cannot parse version {text!r}")
     while len(parts) < 3:
         parts.append("0")
-    return (int(parts[0]), int(parts[1]), int(parts[2]))
+    try:
+        return (int(parts[0]), int(parts[1]), int(parts[2]))
+    except ValueError as exc:  # >4300-digit component hits the int limit
+        raise Failure(f"cannot parse version {text!r}") from exc
 
 
 def build_backend_metadata_ceiling(pyproject: dict) -> tuple[int, int]:
@@ -87,7 +93,12 @@ def build_backend_metadata_ceiling(pyproject: dict) -> tuple[int, int]:
     ``Metadata-Version: 2.5`` in the 1.32 series. The floor is what any
     supported backend emits; the ceiling tracks the pin.
     """
-    requires = pyproject.get("build-system", {}).get("requires", [])
+    build_system = pyproject.get("build-system") if isinstance(pyproject, dict) else None
+    if not isinstance(build_system, dict):
+        raise Failure("pyproject.toml has no usable [build-system] table")
+    requires = build_system.get("requires", [])
+    if not isinstance(requires, list) or not all(isinstance(r, str) for r in requires):
+        raise Failure("pyproject.toml build requirements must be a list of strings")
     hatchling = next((r for r in requires if r.startswith("hatchling")), None)
     if hatchling is None:
         raise Failure("pyproject.toml does not pin a hatchling build backend")
@@ -101,14 +112,15 @@ def build_backend_metadata_ceiling(pyproject: dict) -> tuple[int, int]:
 
 
 def workflows_running_twine_check() -> list[Path]:
-    return sorted(
-        path
-        for path in (
-            *WORKFLOW_DIR.glob("*.yml"),
-            *WORKFLOW_DIR.glob("*.yaml"),
-        )
-        if TWINE_CHECK.search(path.read_text(encoding="utf-8"))
-    )
+    found: list[Path] = []
+    for path in (*WORKFLOW_DIR.glob("*.yml"), *WORKFLOW_DIR.glob("*.yaml")):
+        try:
+            text = path.read_text(encoding="utf-8")
+        except (OSError, UnicodeDecodeError) as exc:
+            raise Failure(f"cannot read workflow {path.name}: {exc}") from exc
+        if TWINE_CHECK.search(text):
+            found.append(path)
+    return sorted(found)
 
 
 def check_workflow_pins(min_twine: tuple[int, int, int]) -> list[str]:
@@ -144,8 +156,14 @@ def check_workflow_pins(min_twine: tuple[int, int, int]) -> list[str]:
 def check_declared_pins(pyproject: dict, min_twine: tuple[int, int, int]) -> list[str]:
     """pyproject's dev group and constraints.txt must agree with the workflows."""
     problems: list[str] = []
-    dev = pyproject.get("dependency-groups", {}).get("dev", [])
-    twine_dev = next((d for d in dev if d.startswith("twine")), None)
+    groups = pyproject.get("dependency-groups") if isinstance(pyproject, dict) else None
+    dev = groups.get("dev", []) if isinstance(groups, dict) else []
+    if not isinstance(dev, list):
+        problems.append("pyproject.toml [dependency-groups] dev must be a list")
+        dev = []
+    # PEP 735 entries may be tables ({"include-group": ...}); only string
+    # requirements can pin twine, tables are skipped rather than crashed on.
+    twine_dev = next((d for d in dev if isinstance(d, str) and d.startswith("twine")), None)
     if twine_dev is None:
         problems.append("pyproject.toml dev group does not pin twine")
     else:
@@ -231,13 +249,17 @@ def main(argv: list[str] | None = None) -> int:
         problems.extend(check_workflow_pins(min_twine))
         problems.extend(check_declared_pins(pyproject, min_twine))
         problems.extend(check_metadata_is_parseable(pyproject, min_twine, args.metadata_version))
+        workflow_count = len(workflows_running_twine_check())
     except Failure as exc:
         print(f"::error::{exc}", file=sys.stderr)
+        return 2
+    except (OSError, UnicodeDecodeError, ValueError, RecursionError) as exc:
+        print(f"::error::toolchain pin check could not run: {exc}", file=sys.stderr)
         return 2
 
     print(f"required twine minimum : {'.'.join(map(str, min_twine))}")
     print(f"pinned build backend emits metadata up to {'.'.join(map(str, ceiling))}")
-    print(f"workflows running twine check: {len(workflows_running_twine_check())}")
+    print(f"workflows running twine check: {workflow_count}")
 
     if problems:
         print("\ntoolchain pin contract FAILED:", file=sys.stderr)

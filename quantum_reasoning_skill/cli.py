@@ -29,7 +29,10 @@ def _candidate_skill_paths() -> list[Path]:
     candidates.append(Path(__file__).resolve().parent / "SKILL.md")
     # Running straight from a checkout.
     candidates.append(Path(__file__).resolve().parents[1] / "SKILL.md")
-    candidates.append(Path.cwd() / "SKILL.md")
+    # Deliberately no Path.cwd() candidate: when the packaged asset is
+    # missing (broken install) a cwd-planted SKILL.md must not be
+    # validated as if it were shipped. Operators can still pass an
+    # explicit --skill-file.
     seen: set[Path] = set()
     ordered: list[Path] = []
     for candidate in candidates:
@@ -56,7 +59,8 @@ def package_version() -> str | None:
     """Read the version from the packaged VERSION asset, then the checkout root."""
     for candidate in _candidate_version_paths():
         try:
-            value = candidate.read_text(encoding="utf-8").strip()
+            with candidate.open("rb") as handle:
+                value = handle.read(1025).decode("utf-8").strip()
         except (OSError, UnicodeDecodeError):
             continue
         if value:
@@ -143,8 +147,17 @@ def main(argv: list[str] | None = None) -> int:
         return 2
 
     try:
-        report = validate_skill_text(skill_file.read_text(encoding="utf-8-sig"))
-    except (OSError, UnicodeDecodeError) as exc:
+        with skill_file.open("rb") as handle:
+            payload = handle.read(1_000_001)
+    except OSError as exc:
+        print(f"error: cannot read {skill_file}: {exc}", file=sys.stderr)
+        return 2
+    if len(payload) > 1_000_000:
+        print(f"error: {skill_file}: SKILL.md exceeds the 1000000 byte limit", file=sys.stderr)
+        return 1
+    try:
+        report = validate_skill_text(payload.decode("utf-8-sig"))
+    except UnicodeDecodeError as exc:
         print(f"error: cannot read {skill_file}: {exc}", file=sys.stderr)
         return 2
     except ValueError as exc:

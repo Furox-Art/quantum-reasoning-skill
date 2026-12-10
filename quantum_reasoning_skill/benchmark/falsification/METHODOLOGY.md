@@ -149,7 +149,7 @@ real model run would substitute measured token counts.
 
 ## Reproduction
 
-From the repository root, with Python 3.10 or newer and no extra dependencies:
+From the repository root, with Python 3.11 or newer (`requires-python`) and no extra dependencies:
 
 ```bash
 # run the suite; regenerates results.json, RESULTS.md and scenarios.jsonl
@@ -184,7 +184,7 @@ Headline numbers from the committed run (`quantum_reasoning_skill/benchmark/fals
 
 Latency is omitted from the table above because it is wall-clock and
 machine-dependent; `results.json` records the value from the committed run
-(0.062 ms and 0.223 ms per decision on the author's machine) and any
+(0.017 ms and 0.059 ms per decision on the author's machine) and any
 reproduction will legitimately differ. Only the deterministic metrics above
 are stable across machines.
 

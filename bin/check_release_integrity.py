@@ -314,7 +314,10 @@ def check_claims_without_registry_support(
                 continue
             if TIGHT_DENIAL.search(chunk) or table_denies_attestation(chunk, ""):
                 continue
-            claimed = version_mentions(chunk) & released
+            # Fail closed on unknown versions too: a version in neither
+            # the released nor the attested set is still an unsupported
+            # attestation claim, not a pass.
+            claimed = version_mentions(chunk)
             if not claimed:
                 continue
             if not TIGHT_CLAIM.search(chunk) and not table_row_claims_attestation(chunk, claimed):
@@ -502,14 +505,18 @@ def main(argv: list[str] | None = None) -> int:
     print(f"documents inspected               : {len(doc_files())}")
 
     problems: list[str] = []
-    problems.extend(check_no_unattested_version_claimed())
-    problems.extend(check_disclosures_match_the_registry(attested))
-    problems.extend(check_claims_without_registry_support(attested, released))
-    problems.extend(check_every_version_status_is_documented())
-    problems.extend(check_unattested_is_explicitly_disclosed())
-    problems.extend(check_current_release_attestation(current, released, attested))
-    problems.extend(check_token_path_cannot_claim_provenance())
-    problems.extend(check_pypi_oidc_is_default())
+    try:
+        problems.extend(check_no_unattested_version_claimed())
+        problems.extend(check_disclosures_match_the_registry(attested))
+        problems.extend(check_claims_without_registry_support(attested, released))
+        problems.extend(check_every_version_status_is_documented())
+        problems.extend(check_unattested_is_explicitly_disclosed())
+        problems.extend(check_current_release_attestation(current, released, attested))
+        problems.extend(check_token_path_cannot_claim_provenance())
+        problems.extend(check_pypi_oidc_is_default())
+    except (OSError, UnicodeDecodeError, ValueError, TypeError, RecursionError) as exc:
+        print(f"::error::release integrity check could not run: {exc}", file=sys.stderr)
+        return 2
 
     if problems:
         print("\nrelease integrity contract FAILED:", file=sys.stderr)

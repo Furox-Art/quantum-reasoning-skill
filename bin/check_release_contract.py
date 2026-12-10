@@ -82,6 +82,15 @@ REQUIRED_CONTROLLER_CALLABLES = frozenset(
 )
 
 
+def _unique_pairs(pairs):
+    values = {}
+    for key, value in pairs:
+        if key in values:
+            raise ValueError(f"duplicate JSON key: {key!r}")
+        values[key] = value
+    return values
+
+
 class ContractError(Exception):
     """Raised when the installed distribution cannot be inspected at all."""
 
@@ -146,12 +155,19 @@ def check_console_entry_point() -> list[str]:
         )
         return problems
 
-    result = subprocess.run(  # noqa: S603 - fixed argv, no shell
-        [str(executable), "--validate"],
-        capture_output=True,
-        text=True,
-        check=False,
-    )
+    try:
+        result = subprocess.run(  # noqa: S603 - fixed argv, no shell
+            [str(executable), "--validate"],
+            capture_output=True,
+            text=True,
+            check=False,
+            timeout=60,
+        )
+    except (OSError, subprocess.SubprocessError) as exc:
+        problems.append(
+            f"`{CONSOLE_SCRIPT} --validate` could not run against the installed asset: {exc}"
+        )
+        return problems
     if result.returncode != 0:
         problems.append(
             f"`{CONSOLE_SCRIPT} --validate` exited {result.returncode} against the "
@@ -274,6 +290,14 @@ def _exercise_controller(controller: object) -> list[str]:
 # ---------------------------------------------------------------------------
 # 4. The installed CLI must agree with the installed metadata.
 # ---------------------------------------------------------------------------
+def _read_lockstep_file(path: Path, problems: list[str], label: str) -> str | None:
+    try:
+        return path.read_text(encoding="utf-8")
+    except (OSError, UnicodeDecodeError) as exc:
+        problems.append(f"{label} is unreadable: {exc}")
+        return None
+
+
 def check_version_lockstep(repo_root: Path) -> list[str]:
     """Assert VERSION / pyproject / package.json / CHANGELOG / CITATION agree."""
     problems: list[str] = []
@@ -282,7 +306,9 @@ def check_version_lockstep(repo_root: Path) -> list[str]:
     versions: dict[str, str] = {}
     version_file = repo_root / "VERSION"
     if version_file.is_file():
-        versions["VERSION"] = version_file.read_text(encoding="utf-8").strip().lstrip("v")
+        text = _read_lockstep_file(version_file, problems, "VERSION")
+        if text is not None:
+            versions["VERSION"] = text.strip().lstrip("v")
     else:
         problems.append("VERSION file is missing")
 
@@ -293,40 +319,63 @@ def check_version_lockstep(repo_root: Path) -> list[str]:
     else:
         pyproject = repo_root / "pyproject.toml"
         if pyproject.is_file():
-            data = tomllib.loads(pyproject.read_text(encoding="utf-8"))
-            pyproject_version = str(data.get("project", {}).get("version", "")).strip()
-            if pyproject_version:
-                versions["pyproject.toml"] = pyproject_version
-            else:
-                problems.append("pyproject.toml has no project.version")
+            text = _read_lockstep_file(pyproject, problems, "pyproject.toml")
+            if text is not None:
+                try:
+                    data = tomllib.loads(text)
+                except (ValueError, RecursionError) as exc:
+                    problems.append(f"pyproject.toml is invalid: {exc}")
+                    data = {}
+                project = data.get("project") if isinstance(data, dict) else None
+                pyproject_version = (
+                    str(project.get("version", "")).strip() if isinstance(project, dict) else ""
+                )
+                if pyproject_version:
+                    versions["pyproject.toml"] = pyproject_version
+                else:
+                    problems.append("pyproject.toml has no project.version")
         else:
             problems.append("pyproject.toml is missing")
 
     package_json = repo_root / "package.json"
     if package_json.is_file():
-        package_version = str(
-            json.loads(package_json.read_text(encoding="utf-8")).get("version", "")
-        ).strip()
-        if package_version:
-            versions["package.json"] = package_version
-        else:
-            problems.append("package.json has no version")
+        text = _read_lockstep_file(package_json, problems, "package.json")
+        if text is not None:
+            try:
+                parsed = json.loads(text, object_pairs_hook=_unique_pairs)
+            except (ValueError, RecursionError) as exc:
+                problems.append(f"package.json is invalid: {exc}")
+                parsed = None
+            if not isinstance(parsed, dict):
+                if parsed is not None:
+                    problems.append("package.json must contain a JSON object")
+                package_version = ""
+            else:
+                package_version = str(parsed.get("version", "")).strip()
+            if package_version:
+                versions["package.json"] = package_version
+            elif isinstance(parsed, dict):
+                problems.append("package.json has no version")
     else:
         problems.append("package.json is missing")
 
     changelog = repo_root / "CHANGELOG.md"
     if changelog.is_file():
-        changelog_version = _changelog_latest_version(changelog.read_text(encoding="utf-8"))
-        if changelog_version is None:
-            problems.append("CHANGELOG.md has no `## [x.y.z]` release section")
-        else:
-            versions["CHANGELOG.md"] = changelog_version
+        text = _read_lockstep_file(changelog, problems, "CHANGELOG.md")
+        if text is not None:
+            changelog_version = _changelog_latest_version(text)
+            if changelog_version is None:
+                problems.append("CHANGELOG.md has no `## [x.y.z]` release section")
+            else:
+                versions["CHANGELOG.md"] = changelog_version
     else:
         problems.append("CHANGELOG.md is missing")
 
     citation = repo_root / "CITATION.cff"
     if citation.is_file():
-        text = citation.read_text(encoding="utf-8")
+        text = _read_lockstep_file(citation, problems, "CITATION.cff")
+        if text is None:
+            text = ""
         match = re.search(r"^version:\s*(\S+)\s*$", text, re.MULTILINE)
         if match is None:
             problems.append("CITATION.cff has no `version:` field")
@@ -351,7 +400,10 @@ def _validate_semver(repo_root: Path, problems: list[str]) -> list[str]:
     version_file = repo_root / "VERSION"
     if not version_file.is_file():
         return problems
-    value = version_file.read_text(encoding="utf-8").strip().lstrip("v")
+    text = _read_lockstep_file(version_file, problems, "VERSION")
+    if text is None:
+        return problems
+    value = text.strip().lstrip("v")
     if not SEMVER.match(value):
         problems.append(f"VERSION is not a semantic version: {value!r}")
     return problems
@@ -511,7 +563,11 @@ def main(argv: list[str] | None = None) -> int:
         print(f"::error::{exc}", file=sys.stderr)
         return 2
 
-    problems.extend(check_version_lockstep(args.repo_root.resolve()))
+    try:
+        problems.extend(check_version_lockstep(args.repo_root.resolve()))
+    except (OSError, ValueError, TypeError, RecursionError) as exc:
+        print(f"::error::version lockstep check could not run: {exc}", file=sys.stderr)
+        return 2
 
     if problems:
         print("Release contract FAILED:", file=sys.stderr)

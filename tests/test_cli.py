@@ -313,7 +313,7 @@ class MainTests(unittest.TestCase):
     def test_os_error_reading_the_skill_file_exits_two(self):
         path = self.write_skill()
 
-        with mock.patch.object(Path, "read_text", side_effect=OSError("permission denied")):
+        with mock.patch.object(Path, "open", side_effect=OSError("permission denied")):
             code, stdout, stderr = run_main(["--skill-file", str(path)])
 
         self.assertEqual(code, 2)

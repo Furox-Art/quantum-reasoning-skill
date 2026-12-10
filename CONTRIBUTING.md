@@ -17,9 +17,14 @@ Executable behavior changes should include tests.
 | [`quantum_reasoning_skill/reference/branch_controller.py`](quantum_reasoning_skill/reference/branch_controller.py) | Reference scoring, dormancy, revival and collapse logic |
 | [`bin/quantum-reasoning`](bin/quantum-reasoning) | Thin checkout launcher for the `quantum-reasoning` console script; the implementation lives in `quantum_reasoning_skill/cli.py` |
 | [`bin/check_release_contract.py`](bin/check_release_contract.py) | Release gate: asserts the installed distribution's real surface, with a fail-closed negative control |
+| [`bin/check_workflows.py`](bin/check_workflows.py) | Workflow gate: duplicate-key-rejecting YAML parse and step structure |
+| [`bin/check_release_integrity.py`](bin/check_release_integrity.py) | Attestation-claims gate against the live registry sets |
+| [`bin/check_toolchain_pins.py`](bin/check_toolchain_pins.py) | Twine/hatchling pin-relationship gate |
+| [`bin/wait_for_required_checks.py`](bin/wait_for_required_checks.py) | Polls required check runs before tagging |
+| [`scripts/determinism_matrix.py`](scripts/determinism_matrix.py) | Cross-host determinism matrix and manifest compare gate |
 | [`conftest.py`](conftest.py) | Version-lockstep helpers shared by CI and the standalone scripts |
 | [`examples/`](examples/usage.md) | Prompt shapes and host integration shapes |
-| [`quantum_reasoning_skill/benchmark/`](quantum_reasoning_skill/benchmark/README.md) | Cases, JSON Schemas, evaluator, submission validator |
+| [`quantum_reasoning_skill/benchmark/`](quantum_reasoning_skill/benchmark/README.md) | Cases, JSON Schemas, evaluator, submission validator, `paths.py`, `reliability.py`, `falsification/` |
 | [`tests/`](tests) | Behavioral tests, run with `python -m unittest discover -s tests` |
 
 ## Getting a change merged
@@ -38,6 +43,7 @@ Executable behavior changes should include tests.
    python -m unittest discover -s tests -v
    python bin/check_workflows.py --verbose
    ruff check .
+   ruff format --check .
    mypy
    python -m coverage run -m unittest discover -s tests && python -m coverage report
    python -m build --outdir dist && python -m twine check --strict dist/*
@@ -45,7 +51,11 @@ Executable behavior changes should include tests.
    python bin/check_toolchain_pins.py
    ```
 
-   Plus `python docs/quickstart.py` for the user-facing path.
+   Plus `python docs/quickstart.py` for the user-facing path. The non-required
+   PR gates also run in CI: the determinism matrix (`determinism-matrix.yml`),
+   docs build (`docs.yml`), CodeQL (`codeql.yml`), fuzzing (`fuzz.yml`),
+   dependency review (`dependency-review.yml`), the personal-data guard
+   (`personal-data-guard.yml`) and pre-commit (`pre-commit.yml`).
 
 4. Open a pull request and complete [`PULL_REQUEST_TEMPLATE.md`](.github/PULL_REQUEST_TEMPLATE.md).
 

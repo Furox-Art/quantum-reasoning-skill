@@ -8,6 +8,7 @@ import json
 import math
 import os
 import platform
+import re
 import subprocess
 import sys
 import tempfile
@@ -23,7 +24,44 @@ EXIT_USAGE = 2
 EXIT_GATE_FAILED = 3
 EXIT_WORKLOAD_ERROR = 4
 TIMEOUT_EXIT_CODE = 124
+_HEX64_RE = re.compile(r"[0-9a-f]{64}")
 INHERIT = "inherit"
+
+
+def _is_reparse_point(path: Path) -> bool:
+    try:
+        st = os.stat(path, follow_symlinks=False)
+    except OSError:
+        return False
+    return bool(getattr(st, "st_file_attributes", 0) & 0x400)
+
+
+def _reject_link_components(target: Path) -> None:
+    """Refuse writes whose existing path components are links/junctions.
+
+    The resolved destination staying inside the workspace is not enough:
+    a junction inside the workspace redirects writes to its target.
+    Components are checked lexically below the cwd (or, outside the cwd,
+    the final component and its parent).
+    """
+    absolute = Path(os.path.abspath(target))
+    cwd = Path.cwd().resolve()
+    try:
+        relative = absolute.relative_to(cwd)
+    except ValueError:
+        relative = None
+    if relative is None:
+        for candidate in (absolute.parent, absolute):
+            if candidate.is_symlink() or _is_reparse_point(candidate):
+                raise ValueError(f"output path traverses a symbolic link: {target}")
+        return
+    current = cwd
+    for part in relative.parts:
+        current = current / part
+        if current.is_symlink() or _is_reparse_point(current):
+            raise ValueError(f"output path traverses a symbolic link: {target}")
+
+
 THREAD_VARIABLES = (
     "OMP_NUM_THREADS",
     "OPENBLAS_NUM_THREADS",
@@ -102,7 +140,22 @@ def variant_key(run: dict[str, Any]) -> str:
 
 
 def comparison_digest(run: dict[str, Any]) -> str:
-    material = f"{run.get('stdout_sha256', '')}\n{run.get('artifacts_sha256', '')}"
+    # Include per-artifact digests, not only the summary field: two runs
+    # can share stdout/artifacts summary digests (or omit the summary)
+    # while their artifact lists differ.
+    artifact_lines = []
+    artifacts = run.get("artifacts")
+    if isinstance(artifacts, list):
+        for artifact in artifacts:
+            if isinstance(artifact, dict):
+                artifact_lines.append(f"{artifact.get('path', '')}={artifact.get('sha256', '')}")
+    material = "\n".join(
+        [
+            str(run.get("stdout_sha256", "")),
+            str(run.get("artifacts_sha256", "")),
+            *sorted(artifact_lines),
+        ]
+    )
     return hashlib.sha256(material.encode("utf-8")).hexdigest()
 
 
@@ -179,15 +232,22 @@ def probe_threads(threads: int, timeout: float) -> dict[str, Any]:
         )
     except subprocess.TimeoutExpired:
         return {"requested_threads": threads, "error": "thread probe timed out"}
+    except OSError as exc:
+        return {"requested_threads": threads, "error": f"thread probe could not start: {exc}"}
     if completed.returncode != 0:
         return {
             "requested_threads": threads,
             "error": completed.stderr.decode("utf-8", "replace")[-500:],
         }
-    report: dict[str, Any] = json.loads(completed.stdout.decode("utf-8"))
+    try:
+        report = json.loads(completed.stdout.decode("utf-8"))
+    except (ValueError, UnicodeDecodeError, RecursionError):
+        return {"requested_threads": threads, "error": "thread probe output was not valid JSON"}
+    if not isinstance(report, dict) or not isinstance(report.get("environment"), dict):
+        return {"requested_threads": threads, "error": "thread probe output is missing environment"}
     report["requested_threads"] = threads
     report["environment_matches_request"] = all(
-        report["environment"][name] == str(threads) for name in THREAD_VARIABLES
+        report["environment"].get(name) == str(threads) for name in THREAD_VARIABLES
     )
     return report
 
@@ -204,17 +264,24 @@ def probe_environment(locale: str, timezone: str, timeout: float) -> dict[str, A
         )
     except subprocess.TimeoutExpired:
         return {**requested, "error": "environment probe timed out"}
+    except OSError as exc:
+        return {**requested, "error": f"environment probe could not start: {exc}"}
     if completed.returncode != 0:
         return {
             **requested,
             "error": completed.stderr.decode("utf-8", "replace")[-500:],
         }
-    report: dict[str, Any] = json.loads(completed.stdout.decode("utf-8"))
+    try:
+        report = json.loads(completed.stdout.decode("utf-8"))
+    except (ValueError, UnicodeDecodeError, RecursionError):
+        return {**requested, "error": "environment probe output was not valid JSON"}
+    if not isinstance(report, dict) or not isinstance(report.get("environment"), dict):
+        return {**requested, "error": "environment probe output is missing environment"}
     report.update(requested)
     report["environment_matches_request"] = all(
-        report["environment"][name] == (None if locale == INHERIT else locale)
+        report["environment"].get(name) == (None if locale == INHERIT else locale)
         for name in LOCALE_VARIABLES
-    ) and report["environment"]["TZ"] == (None if timezone == INHERIT else timezone)
+    ) and report["environment"].get("TZ") == (None if timezone == INHERIT else timezone)
     return report
 
 
@@ -297,6 +364,11 @@ def run_variant(
             stdout = exc.stdout or b""
             stderr = exc.stderr or b""
             exit_code, timed_out = TIMEOUT_EXIT_CODE, True
+        except OSError as exc:
+            # Spawn failure (e.g. nonexistent cwd): record it as a failed
+            # variant instead of crashing the whole matrix run.
+            stdout, stderr = b"", str(exc).encode("utf-8", "replace")
+            exit_code, timed_out = 127, False
         artifacts = hash_artifacts(Path(artifact_dir))
     record: dict[str, Any] = {
         "hash_seed": seed,
@@ -436,8 +508,13 @@ def command_run(args: argparse.Namespace) -> int:
         },
     }
     output = Path(args.out)
-    output.parent.mkdir(parents=True, exist_ok=True)
-    output.write_text(json.dumps(manifest, indent=2, sort_keys=True) + "\n", encoding="utf-8")
+    try:
+        _reject_link_components(output)
+        output.parent.mkdir(parents=True, exist_ok=True)
+        output.write_text(json.dumps(manifest, indent=2, sort_keys=True) + "\n", encoding="utf-8")
+    except (OSError, ValueError) as exc:
+        print(f"could not write manifest to {output}: {exc}", file=sys.stderr)
+        return EXIT_USAGE
     print(
         f"runs={summary['run_count']} distinct_digests={summary['distinct_digests']} "
         f"manifest={output}"
@@ -486,6 +563,7 @@ def manifest_errors(manifest: dict[str, Any], label: str) -> list[str]:
         errors.append(f"{label}: no runs recorded")
         return errors
     required_run_fields = {"hash_seed", "threads", "repeat", "stdout_sha256", "exit_code"}
+    seen_variants: set[str] = set()
     for index, run in enumerate(runs):
         if not isinstance(run, dict):
             errors.append(f"{label}: run {index} must be a JSON object")
@@ -494,6 +572,36 @@ def manifest_errors(manifest: dict[str, Any], label: str) -> list[str]:
         if missing:
             errors.append(f"{label}: run {index} missing fields: {', '.join(missing)}")
             continue
+        # Digest-shaped fields must actually be digests: the compare
+        # verdict is equality of claimed strings, so forged non-hex
+        # values (or a missing artifacts digest) must not pass as equal.
+        stdout_sha = run.get("stdout_sha256")
+        if not (isinstance(stdout_sha, str) and _HEX64_RE.fullmatch(stdout_sha)):
+            errors.append(f"{label}: run {index} has an invalid stdout_sha256 digest")
+        artifacts_sha = run.get("artifacts_sha256")
+        if artifacts_sha is not None and not (
+            isinstance(artifacts_sha, str) and _HEX64_RE.fullmatch(artifacts_sha)
+        ):
+            errors.append(f"{label}: run {index} has an invalid artifacts_sha256 digest")
+        artifacts = run.get("artifacts", [])
+        if not isinstance(artifacts, list):
+            errors.append(f"{label}: run {index} artifacts must be a list")
+        else:
+            for artifact in artifacts:
+                if (
+                    not isinstance(artifact, dict)
+                    or not isinstance(artifact.get("path"), str)
+                    or not (
+                        isinstance(artifact.get("sha256"), str)
+                        and _HEX64_RE.fullmatch(artifact["sha256"])
+                    )
+                ):
+                    errors.append(f"{label}: run {index} has an invalid artifact digest entry")
+                    break
+        key = variant_key(run)
+        if key in seen_variants:
+            errors.append(f"{label}: duplicate variant {key}")
+        seen_variants.add(key)
         if run.get("exit_code") != 0 or run.get("timed_out"):
             errors.append(f"{label}: variant {variant_key(run)} exited {run.get('exit_code')}")
     return errors
@@ -522,15 +630,33 @@ def mismatch_details(baseline: dict[str, Any], candidate: dict[str, Any]) -> dic
 def render_report(report: dict[str, Any], out: str | None) -> None:
     rendered = json.dumps(report, indent=2, sort_keys=True) + "\n"
     if out:
-        Path(out).write_text(rendered, encoding="utf-8")
+        try:
+            _reject_link_components(Path(out))
+            Path(out).write_text(rendered, encoding="utf-8")
+        except (OSError, ValueError) as exc:
+            print(f"could not write report to {out}: {exc}", file=sys.stderr)
+            raise SystemExit(EXIT_USAGE) from exc
     print(rendered, end="")
+
+
+def _unique_pairs(pairs):
+    values = {}
+    for key, value in pairs:
+        if key in values:
+            raise ValueError(f"duplicate JSON key: {key!r}")
+        values[key] = value
+    return values
 
 
 def command_compare(args: argparse.Namespace) -> int:
     try:
-        baseline = json.loads(Path(args.baseline).read_text(encoding="utf-8"))
-        candidate = json.loads(Path(args.candidate).read_text(encoding="utf-8"))
-    except (OSError, ValueError) as exc:
+        baseline = json.loads(
+            Path(args.baseline).read_text(encoding="utf-8"), object_pairs_hook=_unique_pairs
+        )
+        candidate = json.loads(
+            Path(args.candidate).read_text(encoding="utf-8"), object_pairs_hook=_unique_pairs
+        )
+    except (OSError, ValueError, RecursionError) as exc:
         print(f"cannot read manifest: {exc}", file=sys.stderr)
         return EXIT_USAGE
     errors = manifest_errors(baseline, "baseline") + manifest_errors(candidate, "candidate")
@@ -542,10 +668,14 @@ def command_compare(args: argparse.Namespace) -> int:
             "schema_version": SCHEMA_VERSION,
             "comparable": False,
             "errors": errors,
-            "baseline_host": baseline.get("host"),
-            "candidate_host": candidate.get("host"),
-            "baseline_tool_version": baseline.get("tool_version"),
-            "candidate_tool_version": candidate.get("tool_version"),
+            "baseline_host": baseline.get("host") if isinstance(baseline, dict) else None,
+            "candidate_host": candidate.get("host") if isinstance(candidate, dict) else None,
+            "baseline_tool_version": baseline.get("tool_version")
+            if isinstance(baseline, dict)
+            else None,
+            "candidate_tool_version": candidate.get("tool_version")
+            if isinstance(candidate, dict)
+            else None,
             "shared_variants": 0,
             "baseline_only_variants": [],
             "candidate_only_variants": [],

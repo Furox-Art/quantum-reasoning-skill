@@ -4,7 +4,7 @@
       "brier": 0.00435,
       "correct": false,
       "final_answer": "H_A",
-      "mean_latency_ms": 0.07988,
+      "mean_latency_ms": 0.020356,
       "policy": "single",
       "revival_success": null,
       "scenario_id": "falsification-001",
@@ -21,7 +21,7 @@
           "correct": null,
           "dormant_branches": 0,
           "falsified_this_step": [],
-          "latency_ms": 0.1145,
+          "latency_ms": 0.034307,
           "leader": "H_A",
           "leader_score": 0.5875,
           "probabilities": {
@@ -45,7 +45,7 @@
           "correct": null,
           "dormant_branches": 0,
           "falsified_this_step": [],
-          "latency_ms": 0.0785,
+          "latency_ms": 0.020247,
           "leader": "H_A",
           "leader_score": 0.6285,
           "probabilities": {
@@ -69,7 +69,7 @@
           "correct": null,
           "dormant_branches": 0,
           "falsified_this_step": [],
-          "latency_ms": 0.0776,
+          "latency_ms": 0.016691,
           "leader": "H_A",
           "leader_score": 0.2775,
           "probabilities": {
@@ -93,7 +93,7 @@
           "correct": false,
           "dormant_branches": 0,
           "falsified_this_step": [],
-          "latency_ms": 0.0658,
+          "latency_ms": 0.015927,
           "leader": "H_A",
           "leader_score": 0.1925,
           "probabilities": {
@@ -117,7 +117,7 @@
           "correct": false,
           "dormant_branches": 0,
           "falsified_this_step": [],
-          "latency_ms": 0.063,
+          "latency_ms": 0.014608,
           "leader": "H_A",
           "leader_score": 0.1775,
           "probabilities": {
@@ -133,7 +133,7 @@
       ],
       "switch_delay_steps": null,
       "switch_success": false,
-      "total_latency_ms": 0.3994,
+      "total_latency_ms": 0.10178,
       "total_tokens": 130,
       "truth": "H_B",
       "wrong_leader_steps": 5
@@ -142,7 +142,7 @@
       "brier": 0.004421,
       "correct": true,
       "final_answer": "H_B",
-      "mean_latency_ms": 0.23914,
+      "mean_latency_ms": 0.067849,
       "policy": "multi",
       "revival_success": null,
       "scenario_id": "falsification-001",
@@ -161,7 +161,7 @@
           "correct": null,
           "dormant_branches": 1,
           "falsified_this_step": [],
-          "latency_ms": 0.3033,
+          "latency_ms": 0.091196,
           "leader": "H_A",
           "leader_score": 0.5875,
           "probabilities": {
@@ -187,7 +187,7 @@
           "correct": null,
           "dormant_branches": 0,
           "falsified_this_step": [],
-          "latency_ms": 0.2738,
+          "latency_ms": 0.070859,
           "leader": "H_A",
           "leader_score": 0.6285,
           "probabilities": {
@@ -217,7 +217,7 @@
           "falsified_this_step": [
             "H_A"
           ],
-          "latency_ms": 0.2247,
+          "latency_ms": 0.050309,
           "leader": "H_B",
           "leader_score": 0.6465,
           "probabilities": {
@@ -242,7 +242,7 @@
           "correct": true,
           "dormant_branches": 1,
           "falsified_this_step": [],
-          "latency_ms": 0.1812,
+          "latency_ms": 0.076056,
           "leader": "H_B",
           "leader_score": 0.72,
           "probabilities": {
@@ -267,7 +267,7 @@
           "correct": true,
           "dormant_branches": 1,
           "falsified_this_step": [],
-          "latency_ms": 0.2127,
+          "latency_ms": 0.050827,
           "leader": "H_B",
           "leader_score": 0.72,
           "probabilities": {
@@ -282,7 +282,7 @@
       ],
       "switch_delay_steps": 0,
       "switch_success": true,
-      "total_latency_ms": 1.1957,
+      "total_latency_ms": 0.339247,
       "total_tokens": 238,
       "truth": "H_B",
       "wrong_leader_steps": 2
@@ -291,7 +291,7 @@
       "brier": 0.002931,
       "correct": false,
       "final_answer": "H_A",
-      "mean_latency_ms": 0.061575,
+      "mean_latency_ms": 0.015296,
       "policy": "single",
       "revival_success": null,
       "scenario_id": "falsification-002",
@@ -308,7 +308,7 @@
           "correct": null,
           "dormant_branches": 0,
           "falsified_this_step": [],
-          "latency_ms": 0.0609,
+          "latency_ms": 0.015487,
           "leader": "H_A",
           "leader_score": 0.6035,
           "probabilities": {
@@ -332,7 +332,7 @@
           "correct": null,
           "dormant_branches": 0,
           "falsified_this_step": [],
-          "latency_ms": 0.067,
+          "latency_ms": 0.015729,
           "leader": "H_A",
           "leader_score": 0.6545,
           "probabilities": {
@@ -356,7 +356,7 @@
           "correct": null,
           "dormant_branches": 0,
           "falsified_this_step": [],
-          "latency_ms": 0.0595,
+          "latency_ms": 0.014713,
           "leader": "H_A",
           "leader_score": 0.2425,
           "probabilities": {
@@ -380,7 +380,7 @@
           "correct": false,
           "dormant_branches": 0,
           "falsified_this_step": [],
-          "latency_ms": 0.0589,
+          "latency_ms": 0.015255,
           "leader": "H_A",
           "leader_score": 0.176,
           "probabilities": {
@@ -396,7 +396,7 @@
       ],
       "switch_delay_steps": null,
       "switch_success": false,
-      "total_latency_ms": 0.2463,
+      "total_latency_ms": 0.061184,
       "total_tokens": 104,
       "truth": "H_B",
       "wrong_leader_steps": 4
@@ -405,7 +405,7 @@
       "brier": 0.002772,
       "correct": true,
       "final_answer": "H_B",
-      "mean_latency_ms": 0.219275,
+      "mean_latency_ms": 0.053419,
       "policy": "multi",
       "revival_success": null,
       "scenario_id": "falsification-002",
@@ -424,7 +424,7 @@
           "correct": null,
           "dormant_branches": 1,
           "falsified_this_step": [],
-          "latency_ms": 0.237,
+          "latency_ms": 0.058163,
           "leader": "H_A",
           "leader_score": 0.6035,
           "probabilities": {
@@ -450,7 +450,7 @@
           "correct": null,
           "dormant_branches": 1,
           "falsified_this_step": [],
-          "latency_ms": 0.2473,
+          "latency_ms": 0.059136,
           "leader": "H_A",
           "leader_score": 0.6545,
           "probabilities": {
@@ -478,7 +478,7 @@
           "falsified_this_step": [
             "H_A"
           ],
-          "latency_ms": 0.2051,
+          "latency_ms": 0.052605,
           "leader": "H_B",
           "leader_score": 0.67,
           "probabilities": {
@@ -503,7 +503,7 @@
           "correct": true,
           "dormant_branches": 1,
           "falsified_this_step": [],
-          "latency_ms": 0.1877,
+          "latency_ms": 0.043774,
           "leader": "H_B",
           "leader_score": 0.7275,
           "probabilities": {
@@ -518,7 +518,7 @@
       ],
       "switch_delay_steps": 0,
       "switch_success": true,
-      "total_latency_ms": 0.8771,
+      "total_latency_ms": 0.213678,
       "total_tokens": 188,
       "truth": "H_B",
       "wrong_leader_steps": 2
@@ -527,7 +527,7 @@
       "brier": 0.003512,
       "correct": false,
       "final_answer": "H_A",
-      "mean_latency_ms": 0.0612,
+      "mean_latency_ms": 0.014918,
       "policy": "single",
       "revival_success": null,
       "scenario_id": "falsification-003",
@@ -544,7 +544,7 @@
           "correct": null,
           "dormant_branches": 0,
           "falsified_this_step": [],
-          "latency_ms": 0.0595,
+          "latency_ms": 0.015511,
           "leader": "H_A",
           "leader_score": 0.613,
           "probabilities": {
@@ -568,7 +568,7 @@
           "correct": null,
           "dormant_branches": 0,
           "falsified_this_step": [],
-          "latency_ms": 0.0595,
+          "latency_ms": 0.015648,
           "leader": "H_A",
           "leader_score": 0.659,
           "probabilities": {
@@ -592,7 +592,7 @@
           "correct": null,
           "dormant_branches": 0,
           "falsified_this_step": [],
-          "latency_ms": 0.0614,
+          "latency_ms": 0.01476,
           "leader": "H_A",
           "leader_score": 0.226,
           "probabilities": {
@@ -616,7 +616,7 @@
           "correct": false,
           "dormant_branches": 0,
           "falsified_this_step": [],
-          "latency_ms": 0.0644,
+          "latency_ms": 0.013751,
           "leader": "H_A",
           "leader_score": 0.1675,
           "probabilities": {
@@ -632,7 +632,7 @@
       ],
       "switch_delay_steps": null,
       "switch_success": false,
-      "total_latency_ms": 0.2448,
+      "total_latency_ms": 0.05967,
       "total_tokens": 104,
       "truth": "H_B",
       "wrong_leader_steps": 4
@@ -641,7 +641,7 @@
       "brier": 0.003633,
       "correct": true,
       "final_answer": "H_B",
-      "mean_latency_ms": 0.22055,
+      "mean_latency_ms": 0.053965,
       "policy": "multi",
       "revival_success": null,
       "scenario_id": "falsification-003",
@@ -660,7 +660,7 @@
           "correct": null,
           "dormant_branches": 1,
           "falsified_this_step": [],
-          "latency_ms": 0.2552,
+          "latency_ms": 0.05757,
           "leader": "H_A",
           "leader_score": 0.613,
           "probabilities": {
@@ -686,7 +686,7 @@
           "correct": null,
           "dormant_branches": 1,
           "falsified_this_step": [],
-          "latency_ms": 0.2508,
+          "latency_ms": 0.059243,
           "leader": "H_A",
           "leader_score": 0.659,
           "probabilities": {
@@ -714,7 +714,7 @@
           "falsified_this_step": [
             "H_A"
           ],
-          "latency_ms": 0.1942,
+          "latency_ms": 0.052748,
           "leader": "H_B",
           "leader_score": 0.6865,
           "probabilities": {
@@ -739,7 +739,7 @@
           "correct": true,
           "dormant_branches": 1,
           "falsified_this_step": [],
-          "latency_ms": 0.182,
+          "latency_ms": 0.046301,
           "leader": "H_B",
           "leader_score": 0.7265,
           "probabilities": {
@@ -754,7 +754,7 @@
       ],
       "switch_delay_steps": 0,
       "switch_success": true,
-      "total_latency_ms": 0.8822,
+      "total_latency_ms": 0.215862,
       "total_tokens": 188,
       "truth": "H_B",
       "wrong_leader_steps": 2
@@ -763,7 +763,7 @@
       "brier": 0.007389,
       "correct": false,
       "final_answer": "H_A",
-      "mean_latency_ms": 0.05888,
+      "mean_latency_ms": 0.021088,
       "policy": "single",
       "revival_success": null,
       "scenario_id": "falsification-004",
@@ -780,7 +780,7 @@
           "correct": null,
           "dormant_branches": 0,
           "falsified_this_step": [],
-          "latency_ms": 0.0584,
+          "latency_ms": 0.014787,
           "leader": "H_A",
           "leader_score": 0.574,
           "probabilities": {
@@ -804,7 +804,7 @@
           "correct": null,
           "dormant_branches": 0,
           "falsified_this_step": [],
-          "latency_ms": 0.0586,
+          "latency_ms": 0.014684,
           "leader": "H_A",
           "leader_score": 0.6435,
           "probabilities": {
@@ -828,7 +828,7 @@
           "correct": null,
           "dormant_branches": 0,
           "falsified_this_step": [],
-          "latency_ms": 0.0615,
+          "latency_ms": 0.015402,
           "leader": "H_A",
           "leader_score": 0.6715,
           "probabilities": {
@@ -852,7 +852,7 @@
           "correct": false,
           "dormant_branches": 0,
           "falsified_this_step": [],
-          "latency_ms": 0.057,
+          "latency_ms": 0.040954,
           "leader": "H_A",
           "leader_score": 0.2035,
           "probabilities": {
@@ -876,7 +876,7 @@
           "correct": false,
           "dormant_branches": 0,
           "falsified_this_step": [],
-          "latency_ms": 0.0589,
+          "latency_ms": 0.019615,
           "leader": "H_A",
           "leader_score": 0.1665,
           "probabilities": {
@@ -892,7 +892,7 @@
       ],
       "switch_delay_steps": null,
       "switch_success": false,
-      "total_latency_ms": 0.2944,
+      "total_latency_ms": 0.105442,
       "total_tokens": 130,
       "truth": "H_B",
       "wrong_leader_steps": 5
@@ -901,7 +901,7 @@
       "brier": 0.00835,
       "correct": true,
       "final_answer": "H_B",
-      "mean_latency_ms": 0.21826,
+      "mean_latency_ms": 0.055851,
       "policy": "multi",
       "revival_success": null,
       "scenario_id": "falsification-004",
@@ -920,7 +920,7 @@
           "correct": null,
           "dormant_branches": 0,
           "falsified_this_step": [],
-          "latency_ms": 0.2313,
+          "latency_ms": 0.060677,
           "leader": "H_A",
           "leader_score": 0.574,
           "probabilities": {
@@ -946,7 +946,7 @@
           "correct": null,
           "dormant_branches": 0,
           "falsified_this_step": [],
-          "latency_ms": 0.2462,
+          "latency_ms": 0.059866,
           "leader": "H_A",
           "leader_score": 0.6435,
           "probabilities": {
@@ -972,7 +972,7 @@
           "correct": null,
           "dormant_branches": 0,
           "falsified_this_step": [],
-          "latency_ms": 0.2289,
+          "latency_ms": 0.060191,
           "leader": "H_A",
           "leader_score": 0.6715,
           "probabilities": {
@@ -1000,7 +1000,7 @@
           "falsified_this_step": [
             "H_A"
           ],
-          "latency_ms": 0.2121,
+          "latency_ms": 0.052505,
           "leader": "H_B",
           "leader_score": 0.7005,
           "probabilities": {
@@ -1025,7 +1025,7 @@
           "correct": true,
           "dormant_branches": 1,
           "falsified_this_step": [],
-          "latency_ms": 0.1728,
+          "latency_ms": 0.046018,
           "leader": "H_B",
           "leader_score": 0.7185,
           "probabilities": {
@@ -1040,7 +1040,7 @@
       ],
       "switch_delay_steps": 0,
       "switch_success": true,
-      "total_latency_ms": 1.0913,
+      "total_latency_ms": 0.279257,
       "total_tokens": 268,
       "truth": "H_B",
       "wrong_leader_steps": 3
@@ -1049,7 +1049,7 @@
       "brier": 0.029398,
       "correct": false,
       "final_answer": "H_A",
-      "mean_latency_ms": 0.05804,
+      "mean_latency_ms": 0.014592,
       "policy": "single",
       "revival_success": false,
       "scenario_id": "revival-001",
@@ -1066,7 +1066,7 @@
           "correct": null,
           "dormant_branches": 0,
           "falsified_this_step": [],
-          "latency_ms": 0.0521,
+          "latency_ms": 0.01512,
           "leader": "H_A",
           "leader_score": 0.5815,
           "probabilities": {
@@ -1090,7 +1090,7 @@
           "correct": null,
           "dormant_branches": 0,
           "falsified_this_step": [],
-          "latency_ms": 0.0591,
+          "latency_ms": 0.015381,
           "leader": "H_A",
           "leader_score": 0.628,
           "probabilities": {
@@ -1114,7 +1114,7 @@
           "correct": null,
           "dormant_branches": 0,
           "falsified_this_step": [],
-          "latency_ms": 0.0576,
+          "latency_ms": 0.014144,
           "leader": "H_A",
           "leader_score": 0.603,
           "probabilities": {
@@ -1138,7 +1138,7 @@
           "correct": false,
           "dormant_branches": 0,
           "falsified_this_step": [],
-          "latency_ms": 0.0576,
+          "latency_ms": 0.014166,
           "leader": "H_A",
           "leader_score": 0.498,
           "probabilities": {
@@ -1162,7 +1162,7 @@
           "correct": false,
           "dormant_branches": 0,
           "falsified_this_step": [],
-          "latency_ms": 0.0638,
+          "latency_ms": 0.014151,
           "leader": "H_A",
           "leader_score": 0.4005,
           "probabilities": {
@@ -1178,7 +1178,7 @@
       ],
       "switch_delay_steps": null,
       "switch_success": null,
-      "total_latency_ms": 0.2902,
+      "total_latency_ms": 0.072962,
       "total_tokens": 130,
       "truth": "H_B",
       "wrong_leader_steps": 0
@@ -1187,7 +1187,7 @@
       "brier": 0.029398,
       "correct": true,
       "final_answer": "H_B",
-      "mean_latency_ms": 0.23398,
+      "mean_latency_ms": 0.062456,
       "policy": "multi",
       "revival_success": true,
       "scenario_id": "revival-001",
@@ -1206,7 +1206,7 @@
           "correct": null,
           "dormant_branches": 1,
           "falsified_this_step": [],
-          "latency_ms": 0.2305,
+          "latency_ms": 0.060821,
           "leader": "H_A",
           "leader_score": 0.5815,
           "probabilities": {
@@ -1232,7 +1232,7 @@
           "correct": null,
           "dormant_branches": 2,
           "falsified_this_step": [],
-          "latency_ms": 0.2416,
+          "latency_ms": 0.062493,
           "leader": "H_A",
           "leader_score": 0.628,
           "probabilities": {
@@ -1258,7 +1258,7 @@
           "correct": null,
           "dormant_branches": 1,
           "falsified_this_step": [],
-          "latency_ms": 0.2294,
+          "latency_ms": 0.069213,
           "leader": "H_A",
           "leader_score": 0.603,
           "probabilities": {
@@ -1286,7 +1286,7 @@
           "correct": true,
           "dormant_branches": 1,
           "falsified_this_step": [],
-          "latency_ms": 0.2214,
+          "latency_ms": 0.058743,
           "leader": "H_B",
           "leader_score": 0.675,
           "probabilities": {
@@ -1312,7 +1312,7 @@
           "correct": true,
           "dormant_branches": 1,
           "falsified_this_step": [],
-          "latency_ms": 0.247,
+          "latency_ms": 0.061009,
           "leader": "H_B",
           "leader_score": 0.7155,
           "probabilities": {
@@ -1328,7 +1328,7 @@
       ],
       "switch_delay_steps": null,
       "switch_success": null,
-      "total_latency_ms": 1.1699,
+      "total_latency_ms": 0.312279,
       "total_tokens": 274,
       "truth": "H_B",
       "wrong_leader_steps": 0
@@ -1337,7 +1337,7 @@
       "brier": 0.048527,
       "correct": false,
       "final_answer": "H_A",
-      "mean_latency_ms": 0.05932,
+      "mean_latency_ms": 0.015442,
       "policy": "single",
       "revival_success": false,
       "scenario_id": "revival-002",
@@ -1354,7 +1354,7 @@
           "correct": null,
           "dormant_branches": 0,
           "falsified_this_step": [],
-          "latency_ms": 0.0621,
+          "latency_ms": 0.01546,
           "leader": "H_A",
           "leader_score": 0.5975,
           "probabilities": {
@@ -1378,7 +1378,7 @@
           "correct": null,
           "dormant_branches": 0,
           "falsified_this_step": [],
-          "latency_ms": 0.0588,
+          "latency_ms": 0.015332,
           "leader": "H_A",
           "leader_score": 0.6385,
           "probabilities": {
@@ -1402,7 +1402,7 @@
           "correct": null,
           "dormant_branches": 0,
           "falsified_this_step": [],
-          "latency_ms": 0.0581,
+          "latency_ms": 0.015591,
           "leader": "H_A",
           "leader_score": 0.6215,
           "probabilities": {
@@ -1426,7 +1426,7 @@
           "correct": false,
           "dormant_branches": 0,
           "falsified_this_step": [],
-          "latency_ms": 0.0588,
+          "latency_ms": 0.014843,
           "leader": "H_A",
           "leader_score": 0.5165,
           "probabilities": {
@@ -1450,7 +1450,7 @@
           "correct": false,
           "dormant_branches": 0,
           "falsified_this_step": [],
-          "latency_ms": 0.0588,
+          "latency_ms": 0.015985,
           "leader": "H_A",
           "leader_score": 0.437,
           "probabilities": {
@@ -1466,7 +1466,7 @@
       ],
       "switch_delay_steps": null,
       "switch_success": null,
-      "total_latency_ms": 0.2966,
+      "total_latency_ms": 0.077211,
       "total_tokens": 130,
       "truth": "H_C",
       "wrong_leader_steps": 0
@@ -1475,7 +1475,7 @@
       "brier": 0.048527,
       "correct": true,
       "final_answer": "H_C",
-      "mean_latency_ms": 0.16646,
+      "mean_latency_ms": 0.061303,
       "policy": "multi",
       "revival_success": true,
       "scenario_id": "revival-002",
@@ -1494,7 +1494,7 @@
           "correct": null,
           "dormant_branches": 0,
           "falsified_this_step": [],
-          "latency_ms": 0.1896,
+          "latency_ms": 0.058086,
           "leader": "H_A",
           "leader_score": 0.5975,
           "probabilities": {
@@ -1520,7 +1520,7 @@
           "correct": null,
           "dormant_branches": 1,
           "falsified_this_step": [],
-          "latency_ms": 0.1701,
+          "latency_ms": 0.057477,
           "leader": "H_A",
           "leader_score": 0.6385,
           "probabilities": {
@@ -1546,7 +1546,7 @@
           "correct": null,
           "dormant_branches": 0,
           "falsified_this_step": [],
-          "latency_ms": 0.1823,
+          "latency_ms": 0.061045,
           "leader": "H_A",
           "leader_score": 0.6215,
           "probabilities": {
@@ -1574,7 +1574,7 @@
           "correct": true,
           "dormant_branches": 0,
           "falsified_this_step": [],
-          "latency_ms": 0.1704,
+          "latency_ms": 0.07335,
           "leader": "H_C",
           "leader_score": 0.6895,
           "probabilities": {
@@ -1600,7 +1600,7 @@
           "correct": true,
           "dormant_branches": 0,
           "falsified_this_step": [],
-          "latency_ms": 0.1199,
+          "latency_ms": 0.056559,
           "leader": "H_C",
           "leader_score": 0.722,
           "probabilities": {
@@ -1616,7 +1616,7 @@
       ],
       "switch_delay_steps": null,
       "switch_success": null,
-      "total_latency_ms": 0.8323,
+      "total_latency_ms": 0.306517,
       "total_tokens": 304,
       "truth": "H_C",
       "wrong_leader_steps": 0
@@ -1625,7 +1625,7 @@
       "brier": 0.049406,
       "correct": false,
       "final_answer": "H_A",
-      "mean_latency_ms": 0.06042,
+      "mean_latency_ms": 0.015221,
       "policy": "single",
       "revival_success": false,
       "scenario_id": "revival-003",
@@ -1642,7 +1642,7 @@
           "correct": null,
           "dormant_branches": 0,
           "falsified_this_step": [],
-          "latency_ms": 0.0499,
+          "latency_ms": 0.015968,
           "leader": "H_A",
           "leader_score": 0.5965,
           "probabilities": {
@@ -1666,7 +1666,7 @@
           "correct": null,
           "dormant_branches": 0,
           "falsified_this_step": [],
-          "latency_ms": 0.0672,
+          "latency_ms": 0.014586,
           "leader": "H_A",
           "leader_score": 0.6315,
           "probabilities": {
@@ -1690,7 +1690,7 @@
           "correct": null,
           "dormant_branches": 0,
           "falsified_this_step": [],
-          "latency_ms": 0.0622,
+          "latency_ms": 0.015292,
           "leader": "H_A",
           "leader_score": 0.6145,
           "probabilities": {
@@ -1714,7 +1714,7 @@
           "correct": false,
           "dormant_branches": 0,
           "falsified_this_step": [],
-          "latency_ms": 0.0637,
+          "latency_ms": 0.01569,
           "leader": "H_A",
           "leader_score": 0.524,
           "probabilities": {
@@ -1738,7 +1738,7 @@
           "correct": false,
           "dormant_branches": 0,
           "falsified_this_step": [],
-          "latency_ms": 0.0591,
+          "latency_ms": 0.014569,
           "leader": "H_A",
           "leader_score": 0.448,
           "probabilities": {
@@ -1754,7 +1754,7 @@
       ],
       "switch_delay_steps": null,
       "switch_success": null,
-      "total_latency_ms": 0.3021,
+      "total_latency_ms": 0.076105,
       "total_tokens": 130,
       "truth": "H_C",
       "wrong_leader_steps": 0
@@ -1763,7 +1763,7 @@
       "brier": 0.049406,
       "correct": true,
       "final_answer": "H_C",
-      "mean_latency_ms": 0.23048,
+      "mean_latency_ms": 0.058218,
       "policy": "multi",
       "revival_success": true,
       "scenario_id": "revival-003",
@@ -1782,7 +1782,7 @@
           "correct": null,
           "dormant_branches": 0,
           "falsified_this_step": [],
-          "latency_ms": 0.2316,
+          "latency_ms": 0.06428,
           "leader": "H_A",
           "leader_score": 0.5965,
           "probabilities": {
@@ -1810,7 +1810,7 @@
           "falsified_this_step": [
             "H_C"
           ],
-          "latency_ms": 0.2091,
+          "latency_ms": 0.05025,
           "leader": "H_A",
           "leader_score": 0.6315,
           "probabilities": {
@@ -1835,7 +1835,7 @@
           "correct": null,
           "dormant_branches": 0,
           "falsified_this_step": [],
-          "latency_ms": 0.2539,
+          "latency_ms": 0.06246,
           "leader": "H_A",
           "leader_score": 0.6145,
           "probabilities": {
@@ -1863,7 +1863,7 @@
           "correct": true,
           "dormant_branches": 0,
           "falsified_this_step": [],
-          "latency_ms": 0.2314,
+          "latency_ms": 0.055956,
           "leader": "H_C",
           "leader_score": 0.697,
           "probabilities": {
@@ -1889,7 +1889,7 @@
           "correct": true,
           "dormant_branches": 0,
           "falsified_this_step": [],
-          "latency_ms": 0.2264,
+          "latency_ms": 0.058144,
           "leader": "H_C",
           "leader_score": 0.722,
           "probabilities": {
@@ -1905,7 +1905,7 @@
       ],
       "switch_delay_steps": null,
       "switch_success": null,
-      "total_latency_ms": 1.1524,
+      "total_latency_ms": 0.29109,
       "total_tokens": 292,
       "truth": "H_C",
       "wrong_leader_steps": 0
@@ -1914,7 +1914,7 @@
       "brier": 0.047674,
       "correct": true,
       "final_answer": "H_A",
-      "mean_latency_ms": 0.061775,
+      "mean_latency_ms": 0.018425,
       "policy": "single",
       "revival_success": null,
       "scenario_id": "control-001",
@@ -1931,7 +1931,7 @@
           "correct": true,
           "dormant_branches": 0,
           "falsified_this_step": [],
-          "latency_ms": 0.0577,
+          "latency_ms": 0.01455,
           "leader": "H_A",
           "leader_score": 0.583,
           "probabilities": {
@@ -1955,7 +1955,7 @@
           "correct": true,
           "dormant_branches": 0,
           "falsified_this_step": [],
-          "latency_ms": 0.0603,
+          "latency_ms": 0.016521,
           "leader": "H_A",
           "leader_score": 0.6455,
           "probabilities": {
@@ -1979,7 +1979,7 @@
           "correct": true,
           "dormant_branches": 0,
           "falsified_this_step": [],
-          "latency_ms": 0.0636,
+          "latency_ms": 0.028462,
           "leader": "H_A",
           "leader_score": 0.6745,
           "probabilities": {
@@ -2003,7 +2003,7 @@
           "correct": true,
           "dormant_branches": 0,
           "falsified_this_step": [],
-          "latency_ms": 0.0655,
+          "latency_ms": 0.014165,
           "leader": "H_A",
           "leader_score": 0.707,
           "probabilities": {
@@ -2019,7 +2019,7 @@
       ],
       "switch_delay_steps": null,
       "switch_success": null,
-      "total_latency_ms": 0.2471,
+      "total_latency_ms": 0.073698,
       "total_tokens": 104,
       "truth": "H_A",
       "wrong_leader_steps": 0
@@ -2028,7 +2028,7 @@
       "brier": 0.047674,
       "correct": true,
       "final_answer": "H_A",
-      "mean_latency_ms": 0.2423,
+      "mean_latency_ms": 0.062803,
       "policy": "multi",
       "revival_success": null,
       "scenario_id": "control-001",
@@ -2047,7 +2047,7 @@
           "correct": true,
           "dormant_branches": 1,
           "falsified_this_step": [],
-          "latency_ms": 0.2276,
+          "latency_ms": 0.0643,
           "leader": "H_A",
           "leader_score": 0.583,
           "probabilities": {
@@ -2073,7 +2073,7 @@
           "correct": true,
           "dormant_branches": 0,
           "falsified_this_step": [],
-          "latency_ms": 0.2369,
+          "latency_ms": 0.064456,
           "leader": "H_A",
           "leader_score": 0.6455,
           "probabilities": {
@@ -2101,7 +2101,7 @@
           "correct": true,
           "dormant_branches": 1,
           "falsified_this_step": [],
-          "latency_ms": 0.26,
+          "latency_ms": 0.060954,
           "leader": "H_A",
           "leader_score": 0.6745,
           "probabilities": {
@@ -2127,7 +2127,7 @@
           "correct": true,
           "dormant_branches": 1,
           "falsified_this_step": [],
-          "latency_ms": 0.2447,
+          "latency_ms": 0.061503,
           "leader": "H_A",
           "leader_score": 0.707,
           "probabilities": {
@@ -2143,7 +2143,7 @@
       ],
       "switch_delay_steps": null,
       "switch_success": null,
-      "total_latency_ms": 0.9692,
+      "total_latency_ms": 0.251213,
       "total_tokens": 230,
       "truth": "H_A",
       "wrong_leader_steps": 0
@@ -2152,7 +2152,7 @@
       "brier": 0.100621,
       "correct": true,
       "final_answer": "H_A",
-      "mean_latency_ms": 0.060333,
+      "mean_latency_ms": 0.014807,
       "policy": "single",
       "revival_success": null,
       "scenario_id": "control-002",
@@ -2169,7 +2169,7 @@
           "correct": true,
           "dormant_branches": 0,
           "falsified_this_step": [],
-          "latency_ms": 0.0582,
+          "latency_ms": 0.014877,
           "leader": "H_A",
           "leader_score": 0.565,
           "probabilities": {
@@ -2193,7 +2193,7 @@
           "correct": true,
           "dormant_branches": 0,
           "falsified_this_step": [],
-          "latency_ms": 0.0594,
+          "latency_ms": 0.014989,
           "leader": "H_A",
           "leader_score": 0.6325,
           "probabilities": {
@@ -2217,7 +2217,7 @@
           "correct": true,
           "dormant_branches": 0,
           "falsified_this_step": [],
-          "latency_ms": 0.0634,
+          "latency_ms": 0.014556,
           "leader": "H_A",
           "leader_score": 0.6615,
           "probabilities": {
@@ -2233,7 +2233,7 @@
       ],
       "switch_delay_steps": null,
       "switch_success": null,
-      "total_latency_ms": 0.181,
+      "total_latency_ms": 0.044422,
       "total_tokens": 78,
       "truth": "H_A",
       "wrong_leader_steps": 0
@@ -2242,7 +2242,7 @@
       "brier": 0.100621,
       "correct": true,
       "final_answer": "H_A",
-      "mean_latency_ms": 0.2323,
+      "mean_latency_ms": 0.055417,
       "policy": "multi",
       "revival_success": null,
       "scenario_id": "control-002",
@@ -2261,7 +2261,7 @@
           "correct": true,
           "dormant_branches": 0,
           "falsified_this_step": [],
-          "latency_ms": 0.2256,
+          "latency_ms": 0.055958,
           "leader": "H_A",
           "leader_score": 0.565,
           "probabilities": {
@@ -2287,7 +2287,7 @@
           "correct": true,
           "dormant_branches": 0,
           "falsified_this_step": [],
-          "latency_ms": 0.244,
+          "latency_ms": 0.054186,
           "leader": "H_A",
           "leader_score": 0.6325,
           "probabilities": {
@@ -2313,7 +2313,7 @@
           "correct": true,
           "dormant_branches": 0,
           "falsified_this_step": [],
-          "latency_ms": 0.2273,
+          "latency_ms": 0.056106,
           "leader": "H_A",
           "leader_score": 0.6615,
           "probabilities": {
@@ -2329,7 +2329,7 @@
       ],
       "switch_delay_steps": null,
       "switch_success": null,
-      "total_latency_ms": 0.6969,
+      "total_latency_ms": 0.16625,
       "total_tokens": 186,
       "truth": "H_A",
       "wrong_leader_steps": 0
@@ -2401,7 +2401,7 @@
       "policy": "single",
       "scenario_id": "falsification-004",
       "step": 4,
-      "truth_probability": 0.8682667608006771
+      "truth_probability": 0.8682667608006773
     },
     {
       "bin": "0.8-1.0",
@@ -2457,7 +2457,7 @@
       "policy": "single",
       "scenario_id": "revival-002",
       "step": 4,
-      "truth_probability": 0.6335918964027618
+      "truth_probability": 0.6335918964027619
     },
     {
       "bin": "0.6-0.8",
@@ -2471,7 +2471,7 @@
       "policy": "multi",
       "scenario_id": "revival-002",
       "step": 4,
-      "truth_probability": 0.6335918964027618
+      "truth_probability": 0.6335918964027619
     },
     {
       "bin": "0.6-0.8",
@@ -2520,7 +2520,7 @@
       "policy": "single",
       "scenario_id": "control-001",
       "step": 2,
-      "truth_probability": 0.6855526263403118
+      "truth_probability": 0.6855526263403117
     },
     {
       "bin": "0.6-0.8",
@@ -2534,7 +2534,7 @@
       "policy": "single",
       "scenario_id": "control-001",
       "step": 4,
-      "truth_probability": 0.801811032978959
+      "truth_probability": 0.8018110329789591
     },
     {
       "bin": "0.6-0.8",
@@ -2548,7 +2548,7 @@
       "policy": "multi",
       "scenario_id": "control-001",
       "step": 2,
-      "truth_probability": 0.6855526263403118
+      "truth_probability": 0.6855526263403117
     },
     {
       "bin": "0.6-0.8",
@@ -2562,7 +2562,7 @@
       "policy": "multi",
       "scenario_id": "control-001",
       "step": 4,
-      "truth_probability": 0.801811032978959
+      "truth_probability": 0.8018110329789591
     },
     {
       "bin": "0.4-0.6",
@@ -2632,7 +2632,7 @@
         "scenarios": 4,
         "switch_events": 4
       },
-      "mean_latency_ms_per_decision": 0.22252722647627468,
+      "mean_latency_ms_per_decision": 0.05938482499914244,
       "mean_tokens_per_scenario": 240.88888888888889,
       "revival": {
         "accuracy": 1.0,
@@ -2640,7 +2640,7 @@
         "scenarios": 3
       },
       "scenarios": 9,
-      "total_latency_ms": 8.867000171449035
+      "total_latency_ms": 2.3753929999656975
     },
     "single": {
       "accuracy": 0.2222222222222222,
@@ -2656,7 +2656,7 @@
         "scenarios": 4,
         "switch_events": 4
       },
-      "mean_latency_ms_per_decision": 0.06238036860142731,
+      "mean_latency_ms_per_decision": 0.01681185076449765,
       "mean_tokens_per_scenario": 115.55555555555556,
       "revival": {
         "accuracy": 0.0,
@@ -2664,7 +2664,7 @@
         "scenarios": 3
       },
       "scenarios": 9,
-      "total_latency_ms": 2.501899900380522
+      "total_latency_ms": 0.672474030579906
     }
   },
   "switch_window_steps": 1,

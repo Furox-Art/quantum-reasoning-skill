@@ -67,6 +67,10 @@ SYNTHETIC_DISCLAIMER = (
 #: matching the evaluator's convention so callers can tell them from crashes.
 EXIT_USER_ERROR = 2
 
+#: Hard cap on reliability bins; the diagnostic allocates per-bin lists, so an
+#: unbounded --bins value is a hang/OOM instead of a clean argument error.
+MAX_BINS = 100_000
+
 
 def generate_synthetic_pairs(
     seed: int, samples: int, *, miscalibration: float = 0.0
@@ -85,7 +89,16 @@ def generate_synthetic_pairs(
         raise TypeError(f"seed must be an integer, got {seed!r}")
     if samples < 1:
         raise ValueError(f"samples must be at least 1, got {samples}")
-    if not math.isfinite(miscalibration) or abs(miscalibration) > 1.0:
+    try:
+        finite = math.isfinite(miscalibration)
+    except (OverflowError, TypeError):
+        finite = False
+    if (
+        isinstance(miscalibration, bool)
+        or not isinstance(miscalibration, (int, float))
+        or not finite
+        or abs(miscalibration) > 1.0
+    ):
         raise ValueError(
             f"miscalibration must be finite and within [-1, 1], got {miscalibration!r}"
         )
@@ -140,6 +153,8 @@ def reliability_diagnostic(
         raise TypeError(f"bins must be an integer, got {bins!r}")
     if bins < 1:
         raise ValueError(f"bins must be at least 1, got {bins}")
+    if bins > MAX_BINS:
+        raise ValueError(f"bins must be at most {MAX_BINS}, got {bins}")
     if not pairs:
         raise ValueError("pairs must not be empty")
     validated = [_validate_pair(pair, index) for index, pair in enumerate(pairs)]
@@ -149,7 +164,9 @@ def reliability_diagnostic(
     outcome_sums = [0] * bins
     for score, outcome in validated:
         # score == 1.0 belongs to the last bin, not to a bin of its own.
-        index = min(int(score * bins), bins - 1)
+        # Epsilon guards float edges like 0.29*100 == 28.999... landing
+        # one bin below the labelled boundary.
+        index = min(int(score * bins + 1e-9), bins - 1)
         counts[index] += 1
         score_sums[index] += score
         outcome_sums[index] += outcome
@@ -248,27 +265,31 @@ def main(argv: list[str] | None = None) -> int:
 
     if args.samples < 1:
         parser.error("--samples must be at least 1")
-    if args.bins < 1:
-        parser.error("--bins must be at least 1")
+    if args.bins < 1 or args.bins > MAX_BINS:
+        parser.error(f"--bins must be between 1 and {MAX_BINS}")
     if not math.isfinite(args.miscalibration) or abs(args.miscalibration) > 1.0:
         parser.error("--miscalibration must be finite and within [-1, 1]")
 
-    payload = run_synthetic_diagnostic(
-        seed=args.seed,
-        samples=args.samples,
-        bins=args.bins,
-        miscalibration=args.miscalibration,
-    )
+    try:
+        payload = run_synthetic_diagnostic(
+            seed=args.seed,
+            samples=args.samples,
+            bins=args.bins,
+            miscalibration=args.miscalibration,
+        )
+    except (ValueError, TypeError) as exc:
+        print(f"error: {exc}", file=sys.stderr)
+        return EXIT_USER_ERROR
     rendered = json.dumps(payload, indent=2, sort_keys=True)
     print(rendered)
     if args.output:
         try:
             resolved = require_within(Path.cwd(), args.output, what="--output")
-        except ValueError as exc:
-            print(f"error: {exc}", file=sys.stderr)
+            resolved.parent.mkdir(parents=True, exist_ok=True)
+            resolved.write_text(rendered + "\n", encoding="utf-8")
+        except (ValueError, OSError) as exc:
+            print(f"error: cannot write --output {args.output}: {exc}", file=sys.stderr)
             return EXIT_USER_ERROR
-        resolved.parent.mkdir(parents=True, exist_ok=True)
-        resolved.write_text(rendered + "\n", encoding="utf-8")
     return 0
 
 

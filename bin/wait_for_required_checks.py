@@ -54,6 +54,8 @@ def select_checks(
     wanted = set(contexts)
     grouped: dict[str, list[dict[str, Any]]] = {name: [] for name in wanted}
     for run in check_runs:
+        if not isinstance(run, dict):
+            continue
         name = str(run.get("name", ""))
         if name in wanted:
             grouped[name].append(run)
@@ -96,6 +98,9 @@ def evaluate(  # noqa: C901 - a flat decision table reads better than nesting
                 # but has not reported. Treat as in-flight, never as a refusal.
                 reasons.append(f"{label}: no conclusion reported yet")
                 pending = True
+            elif not isinstance(conclusion, str):
+                reasons.append(f"{label}: unrecognised conclusion {conclusion!r}")
+                failed = True
             elif conclusion in FAILING_CONCLUSIONS:
                 reasons.append(f"{label}: {conclusion}")
                 failed = True
@@ -129,17 +134,24 @@ def wait_for_checks(
 
     Returns ``(state, reasons, check_runs)``.
     """
+
+    def _finite(value: object) -> bool:
+        try:
+            return math.isfinite(value)  # type: ignore[arg-type]
+        except (OverflowError, TypeError):
+            return False
+
     if (
         isinstance(timeout_seconds, bool)
         or not isinstance(timeout_seconds, (int, float))
-        or not math.isfinite(timeout_seconds)
+        or not _finite(timeout_seconds)
         or timeout_seconds < 0
     ):
         raise ValueError("timeout_seconds must be finite and non-negative")
     if (
         isinstance(interval_seconds, bool)
         or not isinstance(interval_seconds, (int, float))
-        or not math.isfinite(interval_seconds)
+        or not _finite(interval_seconds)
         or interval_seconds <= 0
     ):
         raise ValueError("interval_seconds must be positive and finite")
@@ -189,6 +201,8 @@ def fetch_check_runs(
             raise RuntimeError(
                 f"timed out after {timeout_seconds:.0f}s reading check runs for {ref}"
             ) from exc
+        except OSError as exc:
+            raise RuntimeError(f"could not start gh to read check runs for {ref}: {exc}") from exc
         if completed.returncode != 0:
             raise RuntimeError(
                 f"could not read check runs for {ref}: "
@@ -203,9 +217,14 @@ def fetch_check_runs(
             if not line:
                 continue
             try:
-                runs.append(json.loads(line))
-            except json.JSONDecodeError as exc:
+                value = json.loads(line)
+            except (json.JSONDecodeError, RecursionError) as exc:
                 raise RuntimeError(f"could not parse check-run payload: {exc}") from exc
+            if not isinstance(value, dict):
+                raise RuntimeError(  # noqa: TRY004 - fetch contract surfaces RuntimeError (exit 2)
+                    "could not parse check-run payload: entry is not an object"
+                )
+            runs.append(value)
         return runs
 
     return _fetch
@@ -267,7 +286,7 @@ def main(argv: list[str] | None = None) -> int:
             timeout_seconds=args.timeout,
             interval_seconds=args.interval,
         )
-    except RuntimeError as exc:
+    except (RuntimeError, OSError, ValueError, TypeError) as exc:
         print(f"::error::{exc}", file=sys.stderr)
         return 2
 

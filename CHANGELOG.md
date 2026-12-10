@@ -5,16 +5,44 @@ All notable changes to this project are documented here.
 
 ## [Unreleased]
 
+### Fixed
+
+- Final-hunt hardening (post-1.2.3): the determinism compare verdict now
+  requires real 64-hex digests, rejects duplicate variants and invalid
+  per-artifact digests, and includes per-artifact digests in the comparison,
+  so forged manifests cannot pass the cross-OS gate as identical. Probes
+  and variant runs record bad child output / bad cwd as errors instead of
+  crashing. Bundle validation rejects duplicate JSON keys and compares
+  recomputed summaries with type-strict equality (JSON `true` no longer
+  equals `1`). The evaluator CLI reports malformed JSONL as a clean exit 2.
+  Missing optional telemetry is reported as `None`, never a fabricated 0,
+  and non-finite ratio operands are refused before any zero-denominator
+  shortcut. Branch-controller helpers refuse bools and overflow-sized ints
+  as `ValueError`; ranking ties break by branch id. The falsification
+  Brier score counts the missing-truth term, the single policy no longer
+  claims a revival it never performed, mean latency is weighted per
+  decision, and softmax scaling subtracts the max before dividing by
+  temperature. Reliability binning caps the bin count and fixes float
+  boundary assignment. The CLI no longer validates a cwd-planted
+  `SKILL.md` when the packaged asset is missing. Release-gate scripts gain
+  subprocess timeouts, fail closed on unknown attestation-claim versions,
+  and report malformed manifests instead of tracebacks.
+- Post-1.2.3 fixes already on `main` are now recorded here: strict
+  benchmark case/metric/reliability validation, single-policy wrong-leader
+  counting and symlinked bundle-root rejection, and release-gate polling
+  hardened against silent skips.
+
 ### Documentation
 
 - The README channel-version table, quick-start comments and packaging labels,
-  `docs/getting-started.md` and `docs/COMPATIBILITY.md` said every channel was
-  on `1.2.0` while `VERSION` and both registries had moved to `1.2.2`. Verified
-  against the live registries (npm `latest` = `1.2.2`, PyPI = `1.2.2`) and
-  aligned. `tests/test_docs_counts.py` now pins the README's clone-channel row
-  and "current packaging" comment to `VERSION` so that drift fails the suite.
+  `docs/getting-started.md` and `docs/COMPATIBILITY.md` had said every channel
+  was on `1.2.0` while `VERSION` and both registries had moved on; they were
+  verified against the live registries and aligned to the then-current
+  `1.2.2`, and `tests/test_docs_counts.py` now pins the README's clone-channel
+  row and "current packaging" comment to `VERSION` so that drift fails the
+  suite. The 1.2.3 alignment is recorded under `[1.2.3]` below.
 - The supply-chain attestation tables (README, SECURITY, this changelog) and
-  `bin/check_release_integrity.py`'s offline defaults now record npm `1.2.2`
+  `bin/check_release_integrity.py`'s offline defaults record npm `1.2.2`
   as published and attested, and PyPI `1.2.1`/`1.2.2` provenance, as probed
   from the registries. npm never served `1.2.1`.
 - README documents the pending real-task model-evaluation protocol under
@@ -122,7 +150,7 @@ evidence of integrity either.
 
 ### Fixed
 
-- `benchmark/evaluate.py` resolved command-line input paths against **each input file's own
+- `quantum_reasoning_skill/benchmark/evaluate.py` resolved command-line input paths against **each input file's own
   parent directory**, so the command documented in the README
   (`--cases benchmark/cases.jsonl`) looked for `benchmark/benchmark/cases.jsonl` and died with
   a `FileNotFoundError` traceback on a fresh clone. CLI paths are now resolved against the
@@ -132,14 +160,14 @@ evidence of integrity either.
   `error: --skill: <path>: no such input file` plus the record contract and exits 2. No
   placeholder rows are ever generated — `tests/test_evaluator_cli.py` runs the documented
   command as a subprocess against a `.git`-free copy of the tree.
-- `reference/branch_controller.py` evaluated the "revive high-information alternative" guard
+- `quantum_reasoning_skill/reference/branch_controller.py` evaluated the "revive high-information alternative" guard
   *after* the generic leader-margin guard. The near-leader band (`margin <= 0.10`) lies inside
   the generic band (`margin < 0.12`) for the reference thresholds, so every margin that could
   satisfy the specific guard had already returned with the weaker "leader margin is too small"
   reason: the protection could never fire. The guards are reordered, `HIGH_INFORMATION_GAIN`
   replaces the inline `0.60`, and `tests/test_reference.py` pins both the reported reason and
   the ordering. The collapse decision itself is unchanged for every scenario, so
-  `benchmark/falsification/results/results.json` is bit-identical apart from wall-clock latency.
+  `quantum_reasoning_skill/benchmark/falsification/results/results.json` is bit-identical apart from wall-clock latency.
 
 ### Added
 
@@ -149,7 +177,7 @@ evidence of integrity either.
   sdist `include` set, the project readme and `pyproject.toml`; `npm-publish.yml` must cover the
   `files` allowlist, `package.json` and `.npmignore`. The PyPI filter is widened accordingly
   (the sdist ships `README.md`, `LICENSE`, `CHANGELOG.md`, `CONTRIBUTING.md`, `SECURITY.md`,
-  `CITATION.cff`, `index.js`, `package.json`, `benchmark/`, `reference/`, `docs/`, `examples/`,
+  `CITATION.cff`, `index.js`, `package.json`, `quantum_reasoning_skill/benchmark/`, `quantum_reasoning_skill/reference/`, `docs/`, `examples/`,
   `bin/`, `tests/` and `.github/`, none of which republished the release before) and the npm
   filter with `README.md`, `LICENSE` and `.npmignore`. `codemeta.json` is deliberately *not*
   added: it is in neither the wheel nor the sdist, so it cannot change a published artifact, and
@@ -219,6 +247,7 @@ artifact changes, only filters, documents and tests.
   tolerance, and `docs/MEASUREMENT.md` cannot drift from the constant.
 - Verified against the remaining audit findings: this repository has no
   expression/verdict grader and no session lookup to harden, and every float
+  comparison site already goes through the shared tolerance helper.
 
 ## [1.2.3] - 2026-12-05
 
@@ -284,8 +313,6 @@ artifact changes, only filters, documents and tests.
 - The module still reads the shipped `SKILL.md`; no new runtime dependency is added.
 - `tests/test_cli.py` covers the CLI's contract, output modes and exit codes at 100%
   statement and branch coverage.
-
-  comparison site already goes through the shared tolerance helper.
 
 ## [1.1.5] - 2026-10-13
 

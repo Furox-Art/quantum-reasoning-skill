@@ -41,6 +41,12 @@ Relevant reports include vulnerabilities in repository automation, benchmark ing
 validation, release workflows, or reference code that could cause untrusted contributed
 content to execute unexpectedly, alter a published release, or expose secrets. The CI
 supply chain — pinned GitHub Actions, PyPI trusted publishing, npm publish — is in scope.
+Shipped entry points are in scope too: the Python CLI
+(`quantum_reasoning_skill/cli.py`, `quantum-reasoning --validate`), the npm CLI
+(`index.js`), the `--output`-writing benchmark tools (`evaluate.py`,
+`reliability.py`, falsification `run_suite.py`), and the release-gate scripts
+under `bin/` and `scripts/determinism_matrix.py`, which parse untrusted
+manifests and workflow files.
 
 ## Supply-chain attestations
 
