@@ -64,8 +64,11 @@ class _TempDirTestCase(unittest.TestCase):
 class EvaluateGapTests(_TempDirTestCase):
     def test_deeply_nested_row_is_a_value_error(self) -> None:
         rows = self.tmp / "deep.jsonl"
-        rows.write_text("[" * 100_000 + "]" * 100_000 + "\n", encoding="utf-8")
-        with self.assertRaises(ValueError):
+        rows.write_text("[[]]\n", encoding="utf-8")
+        with (
+            mock.patch.object(evaluate.json, "loads", side_effect=RecursionError),
+            self.assertRaisesRegex(ValueError, "nested too deeply"),
+        ):
             evaluate.read_jsonl(rows)
 
     def test_boolean_case_id_is_rejected(self) -> None:
@@ -192,8 +195,11 @@ class ReliabilityGapTests(unittest.TestCase):
 class ValidateSubmissionGapTests(_TempDirTestCase):
     def test_deeply_nested_json_is_a_value_error(self) -> None:
         path = self.tmp / "deep.json"
-        path.write_text("[" * 100_000 + "]" * 100_000, encoding="utf-8")
-        with self.assertRaises(ValueError):
+        path.write_text("[[]]", encoding="utf-8")
+        with (
+            mock.patch.object(validate_submission.json, "loads", side_effect=RecursionError),
+            self.assertRaisesRegex(ValueError, "nested too deeply"),
+        ):
             validate_submission.load_json(path)
 
     def test_strict_equal_keeps_booleans_distinct_from_integers(self) -> None:
