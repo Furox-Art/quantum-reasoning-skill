@@ -52,14 +52,23 @@ def _scenario(steps: list[EvidenceStep]) -> Scenario:
 class FalsificationCountingTests(unittest.TestCase):
     def test_single_policy_counts_wrong_leader_steps(self) -> None:
         steps = [
-            EvidenceStep(1, {"decoy": _metrics(evidence=0.9, verification=0.9),
-                             "truth": _metrics()}),
-            EvidenceStep(2, {"decoy": _metrics(evidence=0.9, verification=0.9,
-                                               contradiction=0.9),
-                             "truth": _metrics()}),
-            EvidenceStep(3, {"decoy": _metrics(evidence=0.9, verification=0.9,
-                                               contradiction=0.9),
-                             "truth": _metrics()}),
+            EvidenceStep(
+                1, {"decoy": _metrics(evidence=0.9, verification=0.9), "truth": _metrics()}
+            ),
+            EvidenceStep(
+                2,
+                {
+                    "decoy": _metrics(evidence=0.9, verification=0.9, contradiction=0.9),
+                    "truth": _metrics(),
+                },
+            ),
+            EvidenceStep(
+                3,
+                {
+                    "decoy": _metrics(evidence=0.9, verification=0.9, contradiction=0.9),
+                    "truth": _metrics(),
+                },
+            ),
         ]
         result = run_suite([_scenario(steps)], policies=("single",))[0]
         self.assertEqual(result.wrong_leader_steps, 3)

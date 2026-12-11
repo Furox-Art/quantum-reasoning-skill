@@ -253,7 +253,7 @@ class MissingInputErrorTests(unittest.TestCase):
 
     def test_existing_file_still_reads(self):
         target = self.base / "rows.jsonl"
-        target.write_text('{"case_id": "c1"}\n', encoding="utf-8")
+        target.write_bytes(b'{"case_id": "c1"}\n')
         self.assertEqual(evaluate.read_text_limited(target, 1024), '{"case_id": "c1"}\n')
 
     def test_main_returns_the_typed_exit_code(self):

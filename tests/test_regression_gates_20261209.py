@@ -36,9 +36,7 @@ class ToolchainGlobTests(unittest.TestCase):
         try:
             with tempfile.TemporaryDirectory() as tmp:
                 toolchain.WORKFLOW_DIR = Path(tmp)
-                (Path(tmp) / "ci.yaml").write_text(
-                    "run: twine check dist/*\n", encoding="utf-8"
-                )
+                (Path(tmp) / "ci.yaml").write_text("run: twine check dist/*\n", encoding="utf-8")
                 found = toolchain.workflows_running_twine_check()
                 self.assertEqual([p.name for p in found], ["ci.yaml"])
         finally:
@@ -60,17 +58,13 @@ class BashShellGateTests(unittest.TestCase):
     def test_non_bash_shell_steps_are_not_bash_checked(self) -> None:
         if checker.usable_bash() is None:
             self.skipTest("no usable bash on this host")
-        problems = checker._check_bash_syntax(
-            "w.yml", "job", "step", "if then fi", "pwsh"
-        )
+        problems = checker._check_bash_syntax("w.yml", "job", "step", "if then fi", "pwsh")
         self.assertEqual(problems, [])
 
     def test_bash_shell_steps_are_checked(self) -> None:
         if checker.usable_bash() is None:
             self.skipTest("no usable bash on this host")
-        problems = checker._check_bash_syntax(
-            "w.yml", "job", "step", "if then fi", "bash"
-        )
+        problems = checker._check_bash_syntax("w.yml", "job", "step", "if then fi", "bash")
         self.assertTrue(problems)
 
 
@@ -91,7 +85,7 @@ class IntegrityStepBodyTests(unittest.TestCase):
                     "  - name: Resolve the requested publish mode\n"
                     "    run: |\n"
                     f"{padding}"
-                    "        echo \"$REQUESTED_TOKEN $ACTIONS_ID_TOKEN_REQUEST_URL\"\n"
+                    '        echo "$REQUESTED_TOKEN $ACTIONS_ID_TOKEN_REQUEST_URL"\n'
                 )
                 (workflow_dir / "pypi-release.yml").write_text(text, encoding="utf-8")
                 integrity.ROOT = Path(tmp)
@@ -105,9 +99,7 @@ class ContractLockstepTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
             (root / "VERSION").write_text("1.2.3\n", encoding="utf-8")
-            (root / "pyproject.toml").write_text(
-                '[project]\nname = "x"\n', encoding="utf-8"
-            )
+            (root / "pyproject.toml").write_text('[project]\nname = "x"\n', encoding="utf-8")
             (root / "package.json").write_text('{"name": "x"}\n', encoding="utf-8")
             (root / "CHANGELOG.md").write_text("## [1.2.3]\n", encoding="utf-8")
             problems = contract.check_version_lockstep(root)
@@ -167,8 +159,14 @@ class WaitForChecksTests(unittest.TestCase):
         with self.assertRaises(SystemExit) as caught:
             waiter.main(
                 [
-                    "--repo", "o/r", "--ref", "ref", "--context", "c",
-                    "--interval", "-1",
+                    "--repo",
+                    "o/r",
+                    "--ref",
+                    "ref",
+                    "--context",
+                    "c",
+                    "--interval",
+                    "-1",
                 ]
             )
         self.assertEqual(caught.exception.code, 2)
