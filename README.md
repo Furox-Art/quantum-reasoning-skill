@@ -97,6 +97,7 @@ Only some published versions carry a build attestation, so check before relying 
 | `1.2.3` (npm and PyPI) | yes — SLSA provenance and npm publish attestation, Sigstore | yes — PEP 740 per-file provenance |
 
 Version `1.1.1` was published through the long-lived-token path on npm and has no attestation.
+Versions before `1.1.0` likewise carry no attestation on either registry.
 That path cannot produce a Sigstore record. npm attestations are bound to a publish
 event and cannot be added afterwards, so
 this is permanent for that version. The npm package itself is unchanged and passes the same
@@ -174,7 +175,7 @@ never generates reasoning and never calls a model — it only consumes measureme
 | Function | Role |
 | --- | --- |
 | `WEIGHTS`, `DEFAULT_THRESHOLDS`, `Thresholds` | the scoring model: per-metric weights, and the state / revival / collapse thresholds |
-| `BranchMetrics`, `Branch`, `BranchState` | input types; `BranchMetrics` rejects values outside `[0, 1]` |
+| `BranchMetrics`, `Branch`, `BranchState` | input types; `BranchMetrics` values are validated to `[0, 1]` when scored (`branch_score` / `effective_independence` raise; construction alone does not reject) |
 | `branch_score`, `effective_independence` | weighted score in `[0, 1]`, after penalising branches that share assumptions or near-duplicate a leader |
 | `classify_branch`, `update_branch_state`, `should_revive` | move a branch to `dormant` or `rejected`, or revive it on material new evidence |
 | `collapse_decision` | `(can_collapse, reason, leader)`; refuses when the margin is too small or a strong alternative is unresolved. The high-information guard runs **before** the generic margin check — its band sits inside the generic one, so the other order hides it |
@@ -197,6 +198,8 @@ producing more text: `quantum_reasoning_skill/benchmark/evaluate.py` (evaluator)
 `result`, `metadata`, `comparison`.
 
 ```bash
+# first create skill-results.jsonl (see quantum_reasoning_skill/benchmark/README.md);
+# --skill is required and a missing file exits 2 instead of fabricating rows
 python quantum_reasoning_skill/benchmark/evaluate.py \
   --cases quantum_reasoning_skill/benchmark/cases.jsonl \
   --skill skill-results.jsonl
@@ -206,8 +209,9 @@ python quantum_reasoning_skill/benchmark/evaluate.py \
 current working directory, so the command above runs unchanged from a fresh clone. If a named
 file does not exist the evaluator prints a typed error, names the flag, and exits 2 — it never
 substitutes placeholder rows, because a fabricated measurement is worse than a missing one.
-Inputs are confined to `--cases-dir` (default: each input's own directory), `--output` must
-stay inside it, and reads are bounded by `--max-bytes`. Both
+Inputs are confined to `--cases-dir` (default: each input's own directory;
+when `--cases-dir` is not given, `--output` must stay inside the current
+working directory), `--output` must stay inside it, and reads are bounded by `--max-bytes`. Both
 `python quantum_reasoning_skill/benchmark/evaluate.py` and
 `python -m quantum_reasoning_skill.benchmark.evaluate` work.
 
@@ -240,10 +244,12 @@ pinned twice — `pyproject.toml`'s `dev` group with
 `==`, and [`constraints.txt`](constraints.txt) with `==` **and** `--hash` digests for the full
 transitive closure ([details](CONTRIBUTING.md#toolchain-pinning)).
 
-All numeric comparisons in the suite use one documented tolerance
+All numeric comparisons of committed artifacts in the suite use one documented tolerance
 (`conftest.NUMERIC_TOLERANCE = 1e-6`), chosen because the committed artifacts round their
 floats to six decimals — exact equality rejects correct artifacts
 ([rationale](docs/MEASUREMENT.md#numeric-tolerance-for-artifact-comparisons)).
+(Direct `assertEqual` on exact float values in individual unit tests is the
+documented exception.)
 
 Also here: [`codemeta.json`](codemeta.json) for machine-readable citation beside
 [`CITATION.cff`](CITATION.cff); five issue templates (bug, feature, question, benchmark
