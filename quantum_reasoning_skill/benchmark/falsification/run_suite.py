@@ -317,7 +317,9 @@ def _run_multi_policy(scenario: Scenario) -> ScenarioResult:
         dormant = sum(1 for b in branches.values() if b.state == BC.BranchState.DORMANT)
         rejected = sum(1 for b in branches.values() if b.state == BC.BranchState.REJECTED)
 
-        can_collapse, collapse_reason, _ = BC.collapse_decision(list(branches.values()))
+        can_collapse, collapse_reason, _ = BC.collapse_decision(
+            list(branches.values()), ranked=ranked, scores=scores
+        )
         if can_collapse:
             collapse_reason = "collapse criteria satisfied"
 

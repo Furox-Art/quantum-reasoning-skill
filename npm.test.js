@@ -16,4 +16,15 @@ assert.match(unsupported.stderr, /unsupported flag/);
 const skill = require('./index.js');
 assert.strictEqual(skill.loadSkill().valid, true);
 
+assert.throws(
+  () => skill.parseFrontMatter('---\nname: a\nname: b\n---\nbody\n'),
+  /duplicate front matter key: 'name'/,
+);
+
+const missingName = skill.validateSkill(`---\ndescription: d\n---\n${'line\n'.repeat(25)}`);
+assert.ok(
+  missingName.problems.includes('front matter `name` must be `quantum-reasoning`'),
+  'a missing name must report the must-be problem, like the Python CLI',
+);
+
 console.log('npm CLI contract OK');

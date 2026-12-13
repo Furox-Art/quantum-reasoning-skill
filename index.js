@@ -57,6 +57,9 @@ function parseFrontMatter(text) {
     ) {
       value = value.slice(1, -1);
     }
+    if (key in fields) {
+      throw new Error(`duplicate front matter key: '${key}'`);
+    }
     fields[key] = value;
   }
   return { fields, fenceEnd };
@@ -74,11 +77,17 @@ function readSkillDocument() {
 /**
  * Read the packaged VERSION file.
  *
- * @returns {string}
+ * @returns {string|null} the version, or null when no readable VERSION file
+ *   exists (mirrors the Python CLI, which reports a null package version
+ *   instead of failing at import time).
  */
 function readVersion() {
-  const raw = fs.readFileSync(VERSION_FILE, 'utf8').trim();
-  return raw.startsWith('v') ? raw.slice(1) : raw;
+  try {
+    const raw = fs.readFileSync(VERSION_FILE, 'utf8').trim();
+    return raw.startsWith('v') ? raw.slice(1) : raw;
+  } catch {
+    return null;
+  }
 }
 
 /**
@@ -96,7 +105,7 @@ function validateSkill(text) {
       problems.push(`front matter must define a non-empty \`${field}\``);
     }
   }
-  if (fields.name && fields.name !== 'quantum-reasoning') {
+  if (fields.name !== 'quantum-reasoning') {
     problems.push('front matter `name` must be `quantum-reasoning`');
   }
   const bodyLines = text.split(/\r?\n/).slice(fenceEnd + 1).length;
@@ -167,9 +176,20 @@ function main(argv) {
     return 2;
   }
 
+  let document;
+  try {
+    document = readSkillDocument();
+  } catch (error) {
+    process.stderr.write(`error: ${error.message}\n`);
+    return 2;
+  }
+  if (Buffer.byteLength(document, 'utf8') > 1000000) {
+    process.stderr.write(`error: ${SKILL_FILE}: SKILL.md exceeds the 1000000 byte limit\n`);
+    return 1;
+  }
   let report;
   try {
-    report = validateSkill(readSkillDocument());
+    report = validateSkill(document);
   } catch (error) {
     process.stderr.write(`error: ${error.message}\n`);
     return 2;

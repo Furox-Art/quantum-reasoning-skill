@@ -112,6 +112,14 @@ def _is_finite_number(value: object) -> bool:
         return False
 
 
+def _effective_independence_unchecked(metrics: BranchMetrics) -> float:
+    correlation = max(
+        metrics.shared_assumption_ratio,
+        metrics.semantic_similarity_to_leader,
+    )
+    return _clamp01(metrics.independence * (1.0 - correlation))
+
+
 def effective_independence(metrics: BranchMetrics) -> float:
     """Penalize correlated branches and near-duplicates.
 
@@ -119,11 +127,7 @@ def effective_independence(metrics: BranchMetrics) -> float:
     observed correlation signal: shared assumptions or semantic similarity.
     """
     metrics.validate()
-    correlation = max(
-        metrics.shared_assumption_ratio,
-        metrics.semantic_similarity_to_leader,
-    )
-    return _clamp01(metrics.independence * (1.0 - correlation))
+    return _effective_independence_unchecked(metrics)
 
 
 def branch_score(metrics: BranchMetrics) -> float:
@@ -132,7 +136,7 @@ def branch_score(metrics: BranchMetrics) -> float:
     values = {
         "evidence": metrics.evidence,
         "verification": metrics.verification,
-        "independence": effective_independence(metrics),
+        "independence": _effective_independence_unchecked(metrics),
         "information_gain": metrics.information_gain,
         "contradiction": metrics.contradiction,
         "unresolved_assumptions": metrics.unresolved_assumptions,
@@ -244,6 +248,9 @@ def recommended_width(uncertainty: float) -> tuple[int, int]:
 def collapse_decision(
     branches: Sequence[Branch],
     thresholds: Thresholds = DEFAULT_THRESHOLDS,
+    *,
+    ranked: Sequence[Branch] | None = None,
+    scores: dict[str, float] | None = None,
 ) -> tuple[bool, str, Branch | None]:
     """Determine whether the search can collapse to a single branch.
 
@@ -258,12 +265,17 @@ def collapse_decision(
     unreachable: every margin that could satisfy it had already returned. The
     more specific reason is the one an operator needs, so it is reported.
     """
-    ranked = rank_branches(branches)
+    if ranked is None:
+        ranked = rank_branches(branches)
     if not ranked:
         return (False, "no surviving branch", None)
 
     leader = ranked[0]
-    leader_score = branch_score(leader.metrics)
+    leader_score = (
+        scores[leader.branch_id]
+        if scores is not None and leader.branch_id in scores
+        else branch_score(leader.metrics)
+    )
     if leader_score < thresholds.collapse_score:
         return (False, "leader score below collapse threshold", leader)
     if leader.metrics.verification < thresholds.collapse_verification:
@@ -273,7 +285,11 @@ def collapse_decision(
 
     if len(ranked) > 1:
         runner_up = ranked[1]
-        runner_score = branch_score(runner_up.metrics)
+        runner_score = (
+            scores[runner_up.branch_id]
+            if scores is not None and runner_up.branch_id in scores
+            else branch_score(runner_up.metrics)
+        )
         margin = leader_score - runner_score
         if (
             runner_up.metrics.information_gain >= HIGH_INFORMATION_GAIN
