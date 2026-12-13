@@ -16,6 +16,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import re
 import sys
 from pathlib import Path
 
@@ -105,6 +106,16 @@ def validate_skill_text(text: str) -> dict[str, object]:
     body_lines = len(text.splitlines()[fence_end + 1 :])
     if body_lines < 20:
         problems.append(f"SKILL.md body is too short ({body_lines} lines, expected >= 20)")
+    if len(fields.get("description", "")) < 20:
+        problems.append("front matter `description` is too short (expected >= 20 characters)")
+    body = text.splitlines()[fence_end + 1 :]
+    if not any(line.lstrip().startswith("#") for line in body):
+        problems.append("SKILL.md body must contain at least one heading")
+    if sum(1 for line in body if line.lstrip().startswith("```")) % 2:
+        problems.append("SKILL.md body has unbalanced code fences")
+    body_text = "\n".join(body)
+    if "lorem ipsum" in body_text.lower() or re.search(r"\b(TODO|FIXME)\b", body_text):
+        problems.append("SKILL.md body contains placeholder text")
     return {
         "name": fields.get("name", ""),
         "description": fields.get("description", ""),

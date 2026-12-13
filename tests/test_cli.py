@@ -31,17 +31,18 @@ VALID_TEXT = (
     "---\n"
     "name: quantum-reasoning\n"
     f"description: {DESCRIPTION}\n"
-    "---\n" + "\n".join(f"body line {number}" for number in range(20)) + "\n"
+    "---\n# Skill\n" + "\n".join(f"body line {number}" for number in range(19)) + "\n"
 )
 
 
 def skill_text(*, name: str = "quantum-reasoning", body_lines: int = 20) -> str:
     """Build a minimal skill document with a controllable name and body."""
+    body = (["# Skill"] + [f"body line {n}" for n in range(body_lines - 1)]) if body_lines else []
     return (
         "---\n"
         f"name: {name}\n"
         f"description: {DESCRIPTION}\n"
-        "---\n" + "\n".join(f"body line {number}" for number in range(body_lines)) + "\n"
+        "---\n" + "\n".join(body) + "\n"
     )
 
 
@@ -177,6 +178,8 @@ class ValidateSkillTextTests(unittest.TestCase):
                 "front matter must define a non-empty `description`",
                 "front matter `name` must be `quantum-reasoning`",
                 "SKILL.md body is too short (0 lines, expected >= 20)",
+                "front matter `description` is too short (expected >= 20 characters)",
+                "SKILL.md body must contain at least one heading",
             ],
         )
 
@@ -192,6 +195,28 @@ class ValidateSkillTextTests(unittest.TestCase):
                 "front matter `name` must be `quantum-reasoning`",
                 "SKILL.md body is too short (19 lines, expected >= 20)",
             ],
+        )
+
+    def test_rejects_placeholder_unbalanced_fences_and_missing_heading(self):
+        base = (
+            "---\nname: quantum-reasoning\n"
+            f"description: {DESCRIPTION}\n---\n"
+        )
+        no_heading = cli.validate_skill_text(base + "\n".join(f"line {n}" for n in range(20)))
+        self.assertIn("SKILL.md body must contain at least one heading", no_heading["problems"])
+
+        fenced = cli.validate_skill_text(VALID_TEXT.replace("body line 0", "```"))
+        self.assertIn("SKILL.md body has unbalanced code fences", fenced["problems"])
+
+        placeholder = cli.validate_skill_text(VALID_TEXT.replace("body line 0", "TODO: write this"))
+        self.assertIn("SKILL.md body contains placeholder text", placeholder["problems"])
+
+        short_desc = cli.validate_skill_text(
+            VALID_TEXT.replace(DESCRIPTION, "tiny")
+        )
+        self.assertIn(
+            "front matter `description` is too short (expected >= 20 characters)",
+            short_desc["problems"],
         )
 
 
@@ -244,7 +269,7 @@ class MainTests(unittest.TestCase):
         self.assertIn("skill:   <missing name>", stdout)
         self.assertIn("status:  INVALID", stdout)
         self.assertIn("body:    0 lines", stdout)
-        self.assertEqual(stdout.count("  - "), 4)
+        self.assertEqual(stdout.count("  - "), 6)
 
     def test_unknown_package_version_is_reported(self):
         path = self.write_skill()

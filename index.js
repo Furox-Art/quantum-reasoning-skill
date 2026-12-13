@@ -123,6 +123,20 @@ function validateSkill(text) {
   if (bodyLines < 20) {
     problems.push(`SKILL.md body is too short (${bodyLines} lines, expected >= 20)`);
   }
+  if ((fields.description || '').length < 20) {
+    problems.push('front matter `description` is too short (expected >= 20 characters)');
+  }
+  const body = allLines.slice(fenceEnd + 1);
+  if (!body.some((line) => line.trimStart().startsWith('#'))) {
+    problems.push('SKILL.md body must contain at least one heading');
+  }
+  if (body.filter((line) => line.trimStart().startsWith('```')).length % 2) {
+    problems.push('SKILL.md body has unbalanced code fences');
+  }
+  const bodyText = body.join('\n');
+  if (/lorem ipsum/i.test(bodyText) || /\b(TODO|FIXME)\b/.test(bodyText)) {
+    problems.push('SKILL.md body contains placeholder text');
+  }
   return {
     name: fields.name || '',
     description: fields.description || '',

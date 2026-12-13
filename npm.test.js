@@ -36,14 +36,19 @@ assert.strictEqual(nineteen.valid, false);
 
 // Lone-CR documents parse like Python splitlines documents.
 const crOnly = skill.validateSkill(
-  `---\rname: quantum-reasoning\rdescription: d\r---\r${'line\r'.repeat(25)}`,
+  `---\rname: quantum-reasoning\rdescription: a sufficiently long description\r---\r# Skill\r${'line\r'.repeat(24)}`,
 );
 assert.strictEqual(crOnly.valid, true, crOnly.problems.join('; '));
 
 // Python strips quote characters sequentially, mismatched pairs included.
 const mismatchedQuotes = skill.validateSkill(
-  `---\nname: "quantum-reasoning'\ndescription: d\n---\n${'line\n'.repeat(25)}`,
+  `---\nname: "quantum-reasoning'\ndescription: a sufficiently long description\n---\n# Skill\n${'line\n'.repeat(24)}`,
 );
 assert.strictEqual(mismatchedQuotes.valid, true, mismatchedQuotes.problems.join('; '));
+
+const placeholder = skill.validateSkill(
+  `---\nname: quantum-reasoning\ndescription: a sufficiently long description\n---\n# Skill\nTODO: write this\n${'line\n'.repeat(24)}`,
+);
+assert.ok(placeholder.problems.includes('SKILL.md body contains placeholder text'));
 
 console.log('npm CLI contract OK');
