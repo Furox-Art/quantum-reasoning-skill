@@ -13,6 +13,7 @@ from __future__ import annotations
 import numbers
 from dataclasses import dataclass, fields, replace
 from enum import StrEnum
+from functools import lru_cache
 from math import isfinite, log2
 from typing import Iterable, Sequence
 
@@ -130,8 +131,8 @@ def effective_independence(metrics: BranchMetrics) -> float:
     return _effective_independence_unchecked(metrics)
 
 
-def branch_score(metrics: BranchMetrics) -> float:
-    """Return a deterministic support score in [0, 1]."""
+@lru_cache(maxsize=4096)
+def _branch_score_cached(metrics: BranchMetrics) -> float:
     metrics.validate()
     values = {
         "evidence": metrics.evidence,
@@ -144,6 +145,17 @@ def branch_score(metrics: BranchMetrics) -> float:
     }
     raw = 0.15 + sum(WEIGHTS[name] * value for name, value in values.items())
     return _clamp01(raw)
+
+
+def branch_score(metrics: BranchMetrics) -> float:
+    """Return a deterministic support score in [0, 1].
+
+    Identical metric snapshots — the common case within a suite step,
+    where ranking, scoring and classification all look at the same
+    branch — are computed once; invalid metrics still raise on every
+    call because validation precedes the cache store inside the helper.
+    """
+    return _branch_score_cached(metrics)
 
 
 def rank_branches(branches: Iterable[Branch]) -> list[Branch]:

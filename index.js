@@ -28,10 +28,16 @@ const VERSION_FILE = path.join(__dirname, 'VERSION');
  * @param {string} text
  * @returns {{fields: Record<string,string>, fenceEnd: number}}
  */
+function frontMatterError(message) {
+  const error = new Error(message);
+  error.exitCode = 1;
+  return error;
+}
+
 function parseFrontMatter(text) {
-  const lines = text.split(/\r?\n/);
+  const lines = text.split(/\r\n|\r|\n/);
   if (lines.length === 0 || lines[0].trim() !== '---') {
-    throw new Error('SKILL.md must start with a `---` front matter fence');
+    throw frontMatterError('SKILL.md must start with a `---` front matter fence');
   }
   let fenceEnd = -1;
   for (let i = 1; i < lines.length; i += 1) {
@@ -41,7 +47,7 @@ function parseFrontMatter(text) {
     }
   }
   if (fenceEnd === -1) {
-    throw new Error('SKILL.md front matter is not closed');
+    throw frontMatterError('SKILL.md front matter is not closed');
   }
   const fields = Object.create(null);
   for (const line of lines.slice(1, fenceEnd)) {
@@ -51,14 +57,14 @@ function parseFrontMatter(text) {
     if (idx === -1) continue;
     const key = trimmed.slice(0, idx).trim();
     let value = trimmed.slice(idx + 1).trim();
-    if (
-      (value.startsWith('"') && value.endsWith('"')) ||
-      (value.startsWith("'") && value.endsWith("'"))
-    ) {
-      value = value.slice(1, -1);
-    }
+    // Mirror Python's sequential .strip('"').strip("'") semantics.
+    value = value
+      .replace(/^"+/, '')
+      .replace(/"+$/, '')
+      .replace(/^'+/, '')
+      .replace(/'+$/, '');
     if (key in fields) {
-      throw new Error(`duplicate front matter key: '${key}'`);
+      throw frontMatterError(`duplicate front matter key: '${key}'`);
     }
     fields[key] = value;
   }
@@ -71,7 +77,9 @@ function parseFrontMatter(text) {
  * @returns {string}
  */
 function readSkillDocument() {
-  return fs.readFileSync(SKILL_FILE, 'utf8');
+  // Fatal decoding mirrors Python: invalid UTF-8 is a read error (exit 2),
+  // never silently replaced and validated as if it were text.
+  return new TextDecoder('utf-8', { fatal: true }).decode(fs.readFileSync(SKILL_FILE));
 }
 
 /**
@@ -84,7 +92,8 @@ function readSkillDocument() {
 function readVersion() {
   try {
     const raw = fs.readFileSync(VERSION_FILE, 'utf8').trim();
-    return raw.startsWith('v') ? raw.slice(1) : raw;
+    const version = raw.startsWith('v') ? raw.slice(1) : raw;
+    return version || null;
   } catch {
     return null;
   }
@@ -108,7 +117,9 @@ function validateSkill(text) {
   if (fields.name !== 'quantum-reasoning') {
     problems.push('front matter `name` must be `quantum-reasoning`');
   }
-  const bodyLines = text.split(/\r?\n/).slice(fenceEnd + 1).length;
+  const allLines = text.split(/\r\n|\r|\n/);
+  if (/(?:\r\n|\r|\n)$/.test(text)) allLines.pop();
+  const bodyLines = Math.max(0, allLines.length - (fenceEnd + 1));
   if (bodyLines < 20) {
     problems.push(`SKILL.md body is too short (${bodyLines} lines, expected >= 20)`);
   }
@@ -192,7 +203,7 @@ function main(argv) {
     report = validateSkill(document);
   } catch (error) {
     process.stderr.write(`error: ${error.message}\n`);
-    return 2;
+    return error.exitCode ?? 2;
   }
   report.version = readVersion();
   report.path = SKILL_FILE;

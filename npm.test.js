@@ -27,4 +27,23 @@ assert.ok(
   'a missing name must report the must-be problem, like the Python CLI',
 );
 
+// Trailing newline must not invent a 20th body line (Python splitlines parity).
+const nineteen = skill.validateSkill(
+  `---\nname: quantum-reasoning\ndescription: d\n---\n${'line\n'.repeat(19)}`,
+);
+assert.strictEqual(nineteen.bodyLines, 19);
+assert.strictEqual(nineteen.valid, false);
+
+// Lone-CR documents parse like Python splitlines documents.
+const crOnly = skill.validateSkill(
+  `---\rname: quantum-reasoning\rdescription: d\r---\r${'line\r'.repeat(25)}`,
+);
+assert.strictEqual(crOnly.valid, true, crOnly.problems.join('; '));
+
+// Python strips quote characters sequentially, mismatched pairs included.
+const mismatchedQuotes = skill.validateSkill(
+  `---\nname: "quantum-reasoning'\ndescription: d\n---\n${'line\n'.repeat(25)}`,
+);
+assert.strictEqual(mismatchedQuotes.valid, true, mismatchedQuotes.problems.join('; '));
+
 console.log('npm CLI contract OK');
